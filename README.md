@@ -10,7 +10,7 @@ configuration details, and usage examples.
 
 A bar widget for Dux Modular Shell (DMS) that displays **real-time download and upload speeds** in the bar and, on click, opens a popout with your **local IP address** and a **list of all devices connected to your local network**.
 
-**Repository:** <https://github.com/dansrubio/network-analyzer-dux-shell>
+**Repository:** <https://github.com/dansrubio/dsr-network-analyzer>
 **Author:** [dansrubio](https://github.com/dansrubio)
 
 ---
