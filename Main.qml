@@ -2,32 +2,28 @@
  * File: Main.qml
  *
  * Description:
- * Entry point for the Network Analyzer widget. Orchestrates the speed
- * and device services and provides the bar pill and popout content.
+ * Entry point for the Network Analyzer widget.
  *
  * Responsibilities:
  * - Instantiate network speed and device scanner services.
- * - Render horizontal and vertical bar pills with download/upload speeds.
+ * - Render the bar pill using NetworkWidget.
  * - Provide the popout when the widget is clicked.
  *
  * Dependencies:
  * - modules/services/NetworkSpeedService.qml
  * - modules/services/DeviceScannerService.qml
  * - ui/popups/NetworkPopup.qml
- * - utils/Helpers.js
+ * - ui/widgets/NetworkWidget.qml
  */
 
 import QtQuick
 import qs.Common
-import qs.Services
-import qs.Widgets
-import qs.DCommon.Widgets
 import qs.Modules.Plugins
 
 import "modules/services"
 import "modules/handler"
 import "ui/popups"
-import "utils/Helpers.js" as Helpers
+import "ui/widgets"
 
 PluginComponent {
     id: root
@@ -35,59 +31,19 @@ PluginComponent {
     property var speedService: NetworkSpeedService {}
     property var deviceService: DeviceScannerService {}
 
-    // ── Pill horizontal (barras superior/inferior) ─────────────────
+    // ── Pill horizontal ─────────────────────────────────────────────
     horizontalBarPill: Component {
-        Row {
-            spacing: Theme.spacingS
-
-            DIcon {
-                name: "network_check"
-                size: root.iconSize
-                color: Theme.widgetIconColor
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            StyledText {
-                text: `↓ ${Helpers.formatSpeed(root.speedService.speed.rx)}`
-                font.pixelSize: root.textSize
-                color: Theme.widgetTextColor
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            StyledText {
-                text: `↑ ${Helpers.formatSpeed(root.speedService.speed.tx)}`
-                font.pixelSize: root.textSize
-                color: Theme.widgetTextColor
-                anchors.verticalCenter: parent.verticalCenter
-            }
+        NetworkWidget {
+            speed: root.speedService.speed
+            vertical: false
         }
     }
 
-    // ── Pill vertical (barras laterales / docks) ───────────────────
+    // ── Pill vertical ───────────────────────────────────────────────
     verticalBarPill: Component {
-        Column {
-            spacing: Theme.spacingXS
-
-            DIcon {
-                name: "network_check"
-                size: root.iconSize
-                color: Theme.widgetIconColor
-                anchors.horizontalCenter: parent.horizontalCenter
-            }
-
-            StyledText {
-                text: `↓ ${Helpers.formatSpeed(root.speedService.speed.rx)}`
-                font.pixelSize: root.textSize
-                color: Theme.widgetTextColor
-                anchors.horizontalCenter: parent.horizontalCenter
-            }
-
-            StyledText {
-                text: `↑ ${Helpers.formatSpeed(root.speedService.speed.tx)}`
-                font.pixelSize: root.textSize
-                color: Theme.widgetTextColor
-                anchors.horizontalCenter: parent.horizontalCenter
-            }
+        NetworkWidget {
+            speed: root.speedService.speed
+            vertical: true
         }
     }
 
