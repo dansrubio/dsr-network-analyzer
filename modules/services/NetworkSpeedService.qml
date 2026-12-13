@@ -10,6 +10,7 @@
  * - Poll /proc/net/dev every `interval` milliseconds.
  * - Compute per-second byte rates, skipping loopback and virtual interfaces.
  * - Expose the aggregated result as { rx, tx } plus a rolling history.
+ * - Count the data used today and keep it across restarts.
  *
  * Dependencies:
  * - /proc/net/dev (Linux kernel)
@@ -28,6 +29,9 @@ QtObject {
     property int interval: 3000
     property int historySize: 60
     property var history: []
+    property var usage: ({ date: "", rx: 0, tx: 0 })
+    property var pluginService: null
+    property string pluginId: ""
 
     // ── Estado interno ──────────────────────────────────────────────
     property real _prevRx: -1
@@ -35,6 +39,36 @@ QtObject {
     property real _prevTime: 0
     // Interfaces virtuales: su tráfico ya pasa por la interfaz física
     readonly property var _ignored: /^(lo$|veth|docker|br-|virbr|vnet|tun|tap|wg|tailscale|zt|ifb|dummy)/
+
+    // ── Consumo del día ─────────────────────────────────────────────
+    function _loadUsage() {
+        if (!pluginService || !pluginId) return;
+        const saved = pluginService.loadPluginState(pluginId, "usage", null);
+        if (saved && saved.date === new Date().toDateString())
+            usage = saved;
+    }
+
+    function _addUsage(rx, tx) {
+        const today = new Date().toDateString();
+        const base = usage.date === today ? usage : { rx: 0, tx: 0 };
+        usage = { date: today, rx: base.rx + rx, tx: base.tx + tx };
+    }
+
+    function _saveUsage() {
+        if (pluginService && usage.date)
+            pluginService.savePluginState(pluginId, "usage", usage);
+    }
+
+    onPluginServiceChanged: _loadUsage()
+    onPluginIdChanged: _loadUsage()
+    Component.onDestruction: _saveUsage()
+
+    property var saveTimer: Timer {
+        interval: 30000
+        running: true
+        repeat: true
+        onTriggered: root._saveUsage()
+    }
 
     // ── Lectura y cálculo ───────────────────────────────────────────
     function _sample() {
@@ -80,6 +114,7 @@ QtObject {
                         rx: Math.round(drx / dt),
                         tx: Math.round(dtx / dt)
                     };
+                    root._addUsage(drx, dtx);
                     root.history = root.history.concat([root.speed]).slice(-root.historySize);
                 }
             }
