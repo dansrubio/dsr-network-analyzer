@@ -20,6 +20,8 @@ import qs.Widgets
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
 
+import "../../utils/Helpers.js" as Helpers
+
 Item {
     id: root
 

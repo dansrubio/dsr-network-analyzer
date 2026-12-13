@@ -14,6 +14,7 @@
  * - modules/services/NetworkSpeedService.qml
  * - modules/services/DeviceScannerService.qml
  * - ui/popups/NetworkPopup.qml
+ * - utils/Helpers.js
  */
 
 import QtQuick
@@ -23,9 +24,13 @@ import qs.Widgets
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
 
-// Importaciones de los directorios locales de componentes
+// Componentes locales
 import "modules/services"
 import "modules/handler"
+import "ui/popups"
+
+// Utilidades JS
+import "utils/Helpers.js" as Helpers
 
 PluginComponent {
     id: root

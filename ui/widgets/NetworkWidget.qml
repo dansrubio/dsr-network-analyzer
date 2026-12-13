@@ -19,6 +19,8 @@ import qs.Common
 import qs.Widgets
 import qs.DCommon.Widgets
 
+import "../../utils/Helpers.js" as Helpers
+
 Row {
     id: root
 
