@@ -2,11 +2,11 @@
  * File: NetworkPopup.qml
  *
  * Description:
- * Detailed popout view showing network speed, local IP,
- * and a list of connected devices.
+ * Detailed popout view organized in two visual blocks:
+ * one for speed and IP, one for the connected devices list.
  *
  * Responsibilities:
- * - Display current upload/download speeds with a graph.
+ * - Display upload/download speeds with a graph.
  * - Show the local machine IP address.
  * - List devices with IP and MAC address.
  *
@@ -31,86 +31,118 @@ Item {
     property var devices: []
     property string localIP: ""
 
-    implicitWidth: 340
-    implicitHeight: 460
+    implicitWidth: 360
+    implicitHeight: 480
 
     Column {
         anchors.fill: parent
         anchors.margins: Theme.spacingM
         spacing: Theme.spacingM
 
-        // ── Cabecera con gráfico ────────────────────────────────────
-        StyledText {
-            text: I18n.trFor("networkAnalyzer", "Network Speed")
-            font.pixelSize: Theme.fontSizeLarge
-            color: Theme.surfaceText
-        }
-
-        Row {
-            spacing: Theme.spacingL
-
-            SpeedGraph {
-                speed: root.speed
-                barWidth: 8
-                barSpacing: 4
-                implicitHeight: 32
-                anchors.verticalCenter: parent.verticalCenter
-            }
+        // ── BLOQUE 1: Velocidad + IP ───────────────────────────────
+        Rectangle {
+            id: infoBlock
+            width: parent.width
+            height: infoContent.implicitHeight + Theme.spacingM * 2
+            radius: Theme.cornerRadius
+            color: Theme.surfaceContainerHigh
 
             Column {
-                spacing: Theme.spacingXS
-                anchors.verticalCenter: parent.verticalCenter
+                id: infoContent
+                anchors.fill: parent
+                anchors.margins: Theme.spacingM
+                spacing: Theme.spacingS
 
                 StyledText {
-                    text: `↓ ${Helpers.formatSpeed(root.speed.rx)}`
-                    color: Theme.primary
+                    text: I18n.trFor("networkAnalyzer", "Network Speed")
                     font.pixelSize: Theme.fontSizeMedium
+                    font.weight: Font.Medium
+                    color: Theme.surfaceText
                 }
+
+                Row {
+                    spacing: Theme.spacingM
+
+                    SpeedGraph {
+                        speed: root.speed
+                        barWidth: 10
+                        barSpacing: 4
+                        implicitHeight: 36
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Column {
+                        spacing: 2
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        StyledText {
+                            text: `↓ ${Helpers.formatSpeed(root.speed.rx)}`
+                            color: Theme.primary
+                            font.pixelSize: Theme.fontSizeMedium
+                        }
+
+                        StyledText {
+                            text: `↑ ${Helpers.formatSpeed(root.speed.tx)}`
+                            color: Theme.tertiary
+                            font.pixelSize: Theme.fontSizeMedium
+                        }
+                    }
+                }
+
                 StyledText {
-                    text: `↑ ${Helpers.formatSpeed(root.speed.tx)}`
-                    color: Theme.tertiary
-                    font.pixelSize: Theme.fontSizeMedium
+                    text: I18n.trFor("networkAnalyzer", "Your IP:") + " " + (root.localIP || "—")
+                    color: Theme.surfaceVariantText
+                    font.pixelSize: Theme.fontSizeSmall
                 }
             }
         }
 
-        // ── IP local ────────────────────────────────────────────────
-        StyledText {
-            text: I18n.trFor("networkAnalyzer", "Your IP:") + " " + (root.localIP || "—")
-            color: Theme.surfaceVariantText
-            font.pixelSize: Theme.fontSizeSmall
-        }
-
-        // ── Lista de dispositivos ───────────────────────────────────
-        StyledText {
-            text: I18n.trFor("networkAnalyzer", "Connected Devices")
-            font.pixelSize: Theme.fontSizeMedium
-            color: Theme.surfaceText
-        }
-
-        ListView {
+        // ── BLOQUE 2: Dispositivos ─────────────────────────────────
+        Rectangle {
             width: parent.width
-            height: parent.height - 220
-            clip: true
-            model: root.devices
+            height: parent.height - infoBlock.height - Theme.spacingM
+            radius: Theme.cornerRadius
+            color: Theme.surfaceContainerHigh
 
-            delegate: Item {
-                width: parent.width
-                height: 48
+            Column {
+                anchors.fill: parent
+                anchors.margins: Theme.spacingM
+                spacing: Theme.spacingS
 
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
+                StyledText {
+                    text: I18n.trFor("networkAnalyzer", "Connected Devices") + " (" + root.devices.length + ")"
+                    font.pixelSize: Theme.fontSizeMedium
+                    font.weight: Font.Medium
+                    color: Theme.surfaceText
+                }
 
-                    StyledText {
-                        text: modelData.ip
-                        color: Theme.surfaceText
-                        font.pixelSize: Theme.fontSizeSmall
-                    }
-                    StyledText {
-                        text: Helpers.formatMac(modelData.mac)
-                        color: Theme.surfaceVariantText
-                        font.pixelSize: Theme.fontSizeExtraSmall
+                ListView {
+                    width: parent.width
+                    height: parent.height - 28
+                    clip: true
+                    spacing: 4
+                    model: root.devices
+
+                    delegate: Item {
+                        width: ListView.view.width
+                        height: 40
+
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+
+                            StyledText {
+                                text: modelData.ip
+                                color: Theme.surfaceText
+                                font.pixelSize: Theme.fontSizeSmall
+                            }
+
+                            StyledText {
+                                text: Helpers.formatMac(modelData.mac)
+                                color: Theme.surfaceVariantText
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                            }
+                        }
                     }
                 }
             }

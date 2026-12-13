@@ -2,16 +2,15 @@
  * File: NetworkWidget.qml
  *
  * Description:
- * Reusable bar pill representation for network speeds with a
- * two-block graph. Adapts to horizontal and vertical bars.
+ * Compact bar pill for network speeds. Shows icon and download/upload
+ * values only. The graph is reserved for the popup.
  *
  * Responsibilities:
- * - Render download/upload speed with themed icon, text, and graph.
- * - Respect DMS widget sizing and theme properties.
+ * - Render download/upload speed with themed icon and text.
+ * - Support horizontal and vertical bar orientations.
  *
  * Dependencies:
  * - utils/Helpers.js
- * - ui/components/SpeedGraph.qml
  */
 
 import QtQuick
@@ -20,7 +19,6 @@ import qs.Widgets
 import qs.DCommon.Widgets
 
 import "../../utils/Helpers.js" as Helpers
-import "../components"
 
 Item {
     id: root
@@ -28,42 +26,36 @@ Item {
     // ── API pública ─────────────────────────────────────────────────
     property var speed: ({ rx: 0, tx: 0 })
     property bool vertical: false
+    property int iconSize: Theme.iconSize
+    property int textSize: Theme.fontSizeSmall
 
     // ── Dimensiones ─────────────────────────────────────────────────
-    implicitWidth: vertical ? _verticalContent.implicitWidth : _horizontalContent.implicitWidth
-    implicitHeight: vertical ? _verticalContent.implicitHeight : _horizontalContent.implicitHeight
+    implicitWidth: vertical ? _verticalLayout.implicitWidth : _horizontalLayout.implicitWidth
+    implicitHeight: vertical ? _verticalLayout.implicitHeight : _horizontalLayout.implicitHeight
 
     // ── Layout horizontal ───────────────────────────────────────────
     Row {
-        id: _horizontalContent
+        id: _horizontalLayout
         visible: !root.vertical
-        spacing: Theme.spacingS
+        spacing: Theme.spacingXS
 
         DIcon {
             name: "network_check"
-            size: Theme.iconSize
+            size: root.iconSize
             color: Theme.widgetIconColor
             anchors.verticalCenter: parent.verticalCenter
         }
 
-        SpeedGraph {
-            speed: root.speed
-            barWidth: 3
-            barSpacing: 1
-            implicitHeight: Theme.fontSizeSmall
-            anchors.verticalCenter: parent.verticalCenter
-        }
-
         StyledText {
-            text: `↓ ${Helpers.formatSpeed(root.speed.rx)}`
-            font.pixelSize: Theme.fontSizeSmall
+            text: `↓${Helpers.formatSpeed(root.speed.rx)}`
+            font.pixelSize: root.textSize
             color: Theme.widgetTextColor
             anchors.verticalCenter: parent.verticalCenter
         }
 
         StyledText {
-            text: `↑ ${Helpers.formatSpeed(root.speed.tx)}`
-            font.pixelSize: Theme.fontSizeSmall
+            text: `↑${Helpers.formatSpeed(root.speed.tx)}`
+            font.pixelSize: root.textSize
             color: Theme.widgetTextColor
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -71,35 +63,27 @@ Item {
 
     // ── Layout vertical ─────────────────────────────────────────────
     Column {
-        id: _verticalContent
+        id: _verticalLayout
         visible: root.vertical
         spacing: Theme.spacingXS
 
         DIcon {
             name: "network_check"
-            size: Theme.iconSize
+            size: root.iconSize
             color: Theme.widgetIconColor
             anchors.horizontalCenter: parent.horizontalCenter
         }
 
-        SpeedGraph {
-            speed: root.speed
-            barWidth: 3
-            barSpacing: 1
-            implicitHeight: Theme.fontSizeSmall
-            anchors.horizontalCenter: parent.horizontalCenter
-        }
-
         StyledText {
-            text: `↓ ${Helpers.formatSpeed(root.speed.rx)}`
-            font.pixelSize: Theme.fontSizeSmall
+            text: `↓${Helpers.formatSpeed(root.speed.rx)}`
+            font.pixelSize: root.textSize
             color: Theme.widgetTextColor
             anchors.horizontalCenter: parent.horizontalCenter
         }
 
         StyledText {
-            text: `↑ ${Helpers.formatSpeed(root.speed.tx)}`
-            font.pixelSize: Theme.fontSizeSmall
+            text: `↑${Helpers.formatSpeed(root.speed.tx)}`
+            font.pixelSize: root.textSize
             color: Theme.widgetTextColor
             anchors.horizontalCenter: parent.horizontalCenter
         }

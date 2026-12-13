@@ -2,11 +2,11 @@
  * File: NetworkSpeedService.qml
  *
  * Description:
- * Polls dgop for real-time network transfer rates and exposes
- * aggregated download (rx) and upload (tx) speeds.
+ * Polls dgop for real-time network transfer rates, preserving the
+ * cursor between calls so that dgop can compute deltas correctly.
  *
  * Responsibilities:
- * - Execute `dgop net-rate --json` periodically.
+ * - Execute `dgop net-rate --json` periodically with cursor continuity.
  * - Parse JSON output and sum rates across interfaces.
  * - Emit speed updates to the UI.
  *
@@ -27,43 +27,48 @@ QtObject {
     property bool hasError: false
     property string errorMessage: ""
 
+    // ── Estado interno ──────────────────────────────────────────────
+    property string _cursor: ""
+
     // ── Inicialización ──────────────────────────────────────────────
     Component.onCompleted: {
-        // Primera llamada para establecer la línea base de dgop
-        _baselineCall();
+        _fetch();      // 1ª llamada: establece la línea base y guarda el cursor
         running = true;
-    }
-
-    function _baselineCall() {
-        Proc.runCommand("networkSpeedBaseline", ["dgop", "net-rate", "--json"], (stdout, exitCode) => {
-            // La primera llamada solo establece la base; no se usa el resultado
-            if (exitCode !== 0) {
-                hasError = true;
-                errorMessage = "dgop no está instalado o falló (código " + exitCode + ")";
-                console.warn("NetworkSpeedService:", errorMessage);
-            }
-        });
     }
 
     // ── Refresco periódico ──────────────────────────────────────────
     function refresh() {
-        if (!running) return;
+        if (running) _fetch();
+    }
 
-        Proc.runCommand("networkSpeed", ["dgop", "net-rate", "--json"], (stdout, exitCode) => {
-            // Bloque de manejo de errores
+    // ── Núcleo: consulta a dgop ─────────────────────────────────────
+    function _fetch() {
+        const args = ["dgop", "net-rate", "--json"];
+        if (_cursor !== "") {
+            args.push("--cursor=" + _cursor);
+        }
+
+        Proc.runCommand("networkSpeed", args, (stdout, exitCode) => {
+            // Bloque: errores de ejecución
             if (exitCode !== 0) {
                 hasError = true;
-                errorMessage = "dgop falló con código " + exitCode;
+                errorMessage = "dgop falló (código " + exitCode + ")";
                 return;
             }
 
-            // Bloque de parseo seguro
+            // Bloque: parseo seguro
             try {
                 const data = JSON.parse(stdout);
-                const interfaces = data.interfaces || [];
+
+                // Guardar el nuevo cursor para la siguiente llamada
+                if (data.cursor) {
+                    _cursor = data.cursor;
+                }
+
+                // Sumar tasas de todas las interfaces
                 let rx = 0;
                 let tx = 0;
-
+                const interfaces = data.interfaces || [];
                 for (let i = 0; i < interfaces.length; i++) {
                     rx += (interfaces[i].rxrate || 0);
                     tx += (interfaces[i].txrate || 0);
@@ -75,7 +80,7 @@ QtObject {
             } catch (e) {
                 hasError = true;
                 errorMessage = "Error al parsear la salida de dgop";
-                console.warn("NetworkSpeedService: parse error", e);
+                console.warn("NetworkSpeedService:", e);
             }
         });
     }
