@@ -2,74 +2,43 @@
  * File: SpeedGraph.qml
  *
  * Description:
- * Lightweight two-block bar graph that visualizes download and upload
- * speeds proportionally. Used inside the bar pill and the popout.
+ * History chart of download and upload speeds. Thin wrapper around the
+ * shell's DSparkline. Used inside the popout.
  *
  * Responsibilities:
- * - Render two vertical bars (rx and tx).
- * - Scale bar heights relative to the current maximum speed.
- * - Respect DMS theme colors and sizing.
+ * - Split the speed history into the rx and tx series.
+ * - Keep a minimum scale so idle noise does not fill the chart.
+ * - Expose the peak value of the visible history.
  *
  * Dependencies:
- * - None.
+ * - DSparkline (shell widget library).
  */
 
 import QtQuick
 import qs.Common
+import qs.DCommon.Widgets
 
 Item {
     id: root
 
     // ── API pública ─────────────────────────────────────────────────
-    property var speed: ({ rx: 0, tx: 0 })
-    property int barWidth: 4
-    property int barSpacing: 2
+    property var history: []
+    property int historySize: 60
     property color rxColor: Theme.primary
     property color txColor: Theme.tertiary
+    readonly property real peak: history.reduce((max, s) => Math.max(max, s.rx, s.tx), 0)
 
-    // ── Dimensiones ─────────────────────────────────────────────────
-    implicitWidth: barWidth * 2 + barSpacing
-    implicitHeight: 16
+    implicitHeight: 80
+    clip: true
 
-    // ── Cálculo de escala ───────────────────────────────────────────
-    // Usamos un máximo dinámico para que las barras no se desborden.
-    // Si ambas velocidades son 0, las barras quedan en su altura mínima.
-    readonly property real _maxSpeed: Math.max(speed.rx, speed.tx, 1)
-    readonly property real _minBarHeight: 1
-
-    // ── Dibujo ──────────────────────────────────────────────────────
-    Canvas {
-        id: canvas
+    DSparkline {
         anchors.fill: parent
-        antialiasing: true
-
-        onPaint: {
-            const ctx = getContext("2d");
-            ctx.clearRect(0, 0, width, height);
-
-            // Bloque: barra de bajada (rx)
-            const rxHeight = Math.max(
-                _minBarHeight,
-                (speed.rx / _maxSpeed) * height
-            );
-            ctx.fillStyle = rxColor;
-            ctx.fillRect(0, height - rxHeight, barWidth, rxHeight);
-
-            // Bloque: barra de subida (tx)
-            const txHeight = Math.max(
-                _minBarHeight,
-                (speed.tx / _maxSpeed) * height
-            );
-            ctx.fillStyle = txColor;
-            ctx.fillRect(barWidth + barSpacing, height - txHeight, barWidth, txHeight);
-        }
-
-        // Redibujar cuando cambia la velocidad
-        Connections {
-            target: root
-            function onSpeedChanged() {
-                canvas.requestPaint();
-            }
-        }
+        values: root.history.map(s => s.rx)
+        secondaryValues: root.history.map(s => s.tx)
+        historyLength: root.historySize
+        maximum: Math.max(root.peak * 1.15, 10 * 1024)
+        lineColor: root.rxColor
+        secondaryLineColor: root.txColor
+        lineWidth: 2
     }
 }

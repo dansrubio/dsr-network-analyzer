@@ -2,16 +2,16 @@
  * File: NetworkPopup.qml
  *
  * Description:
- * Popout view with two clearly separated blocks. Each block has a
- * colored accent bar on the left and a thin outline to guarantee
- * visual separation across themes.
+ * Popout view split into framed modules: current speed, speed history,
+ * local network and connected devices.
  *
  * Responsibilities:
- * - Show speed with graph and IP.
+ * - Show current speeds, their history and the local IP.
  * - List connected devices.
  *
  * Dependencies:
  * - utils/Helpers.js
+ * - ui/components/ModuleCard.qml
  * - ui/components/SpeedGraph.qml
  */
 
@@ -19,7 +19,6 @@ import QtQuick
 import qs.Common
 import qs.Widgets
 import qs.DCommon.Widgets
-import qs.Modules.Plugins
 
 import "../../utils/Helpers.js" as Helpers
 import "../components"
@@ -28,185 +27,175 @@ Item {
     id: root
 
     property var speed: ({ rx: 0, tx: 0 })
+    property var history: []
+    property int historySize: 60
     property var devices: []
     property string localIP: ""
 
+    readonly property int _rowHeight: 44
+    readonly property int _visibleRows: 4
+
+    // El popout del shell ajusta su alto a este valor y ya añade el margen
     implicitWidth: 360
-    implicitHeight: 520
+    implicitHeight: modules.implicitHeight
+
+    // ── Recuadro de velocidad actual ────────────────────────────────
+    component SpeedTile: Rectangle {
+        id: tile
+
+        property string label: ""
+        property string iconName: ""
+        property color accentColor: Theme.primary
+        property real value: 0
+
+        height: tileContent.implicitHeight + Theme.spacingS * 2
+        radius: Theme.cornerRadius
+        color: Theme.surfaceContainerHighest
+
+        Column {
+            id: tileContent
+            anchors.centerIn: parent
+            spacing: Theme.spacingXXS
+
+            Row {
+                spacing: Theme.spacingXS
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                DIcon {
+                    name: tile.iconName
+                    size: Theme.iconSizeSmall
+                    color: tile.accentColor
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                StyledText {
+                    text: tile.label
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+            StyledText {
+                text: Helpers.formatSpeed(tile.value)
+                font.pixelSize: Theme.fontSizeXLarge
+                font.weight: Font.DemiBold
+                color: tile.accentColor
+                anchors.horizontalCenter: parent.horizontalCenter
+            }
+        }
+    }
 
     Column {
-        anchors.fill: parent
-        anchors.margins: Theme.spacingM
+        id: modules
+        width: parent.width
         spacing: Theme.spacingM
 
-        // ═══════════════════════════════════════════════════════════
-        // BLOQUE 1: Velocidad + IP
-        // ═══════════════════════════════════════════════════════════
-        Rectangle {
-            id: speedBlock
+        // ═══ MÓDULO 1: Velocidad actual ═════════════════════════════
+        ModuleCard {
             width: parent.width
-            height: speedContent.implicitHeight + Theme.spacingL * 2
-            radius: Theme.cornerRadius
-            color: Theme.surfaceContainerHigh
-            border.width: 1
-            border.color: Theme.outline
+            iconName: "speed"
+            title: I18n.trFor("networkAnalyzer", "Network Speed")
 
-            // Barra de acento izquierda
-            Rectangle {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: 4
-                color: Theme.primary
-                radius: parent.radius
-            }
+            Row {
+                id: tiles
+                width: parent.width
+                spacing: Theme.spacingS
 
-            Column {
-                id: speedContent
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.leftMargin: Theme.spacingL + 8
-                anchors.rightMargin: Theme.spacingL
-                anchors.topMargin: Theme.spacingL
-                spacing: Theme.spacingM
-
-                StyledText {
-                    text: I18n.trFor("networkAnalyzer", "Network Speed")
-                    font.pixelSize: Theme.fontSizeMedium
-                    font.weight: Font.DemiBold
-                    color: Theme.surfaceText
+                SpeedTile {
+                    width: (tiles.width - tiles.spacing) / 2
+                    label: I18n.trFor("networkAnalyzer", "Download")
+                    iconName: "arrow_downward"
+                    value: root.speed.rx
                 }
-
-                Row {
-                    spacing: Theme.spacingL
-
-                    SpeedGraph {
-                        speed: root.speed
-                        barWidth: 14
-                        barSpacing: 6
-                        implicitHeight: 56
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Column {
-                        spacing: Theme.spacingS
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        StyledText {
-                            text: `↓  ${Helpers.formatSpeed(root.speed.rx)}`
-                            color: Theme.primary
-                            font.pixelSize: Theme.fontSizeLarge
-                            font.weight: Font.Medium
-                        }
-                        StyledText {
-                            text: `↑  ${Helpers.formatSpeed(root.speed.tx)}`
-                            color: Theme.tertiary
-                            font.pixelSize: Theme.fontSizeLarge
-                            font.weight: Font.Medium
-                        }
-                    }
-                }
-
-                StyledText {
-                    text: I18n.trFor("networkAnalyzer", "Your IP:") + "  " + (root.localIP || "—")
-                    color: Theme.surfaceVariantText
-                    font.pixelSize: Theme.fontSizeSmall
+                SpeedTile {
+                    width: (tiles.width - tiles.spacing) / 2
+                    label: I18n.trFor("networkAnalyzer", "Upload")
+                    iconName: "arrow_upward"
+                    accentColor: Theme.tertiary
+                    value: root.speed.tx
                 }
             }
         }
 
-        // ═══════════════════════════════════════════════════════════
-        // BLOQUE 2: Dispositivos
-        // ═══════════════════════════════════════════════════════════
-        Rectangle {
-            id: devicesBlock
+        // ═══ MÓDULO 2: Historial ════════════════════════════════════
+        ModuleCard {
             width: parent.width
-            height: devicesContent.implicitHeight + Theme.spacingL * 2
-            radius: Theme.cornerRadius
-            color: Theme.surfaceContainerHigh
-            border.width: 1
-            border.color: Theme.outline
+            iconName: "show_chart"
+            title: I18n.trFor("networkAnalyzer", "History")
+            trailingText: I18n.trFor("networkAnalyzer", "Peak") + ": " + Helpers.formatSpeed(graph.peak)
 
-            // Barra de acento izquierda
-            Rectangle {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: 4
-                color: Theme.tertiary
-                radius: parent.radius
+            SpeedGraph {
+                id: graph
+                width: parent.width
+                history: root.history
+                historySize: root.historySize
             }
+        }
 
-            Column {
-                id: devicesContent
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.leftMargin: Theme.spacingL + 8
-                anchors.rightMargin: Theme.spacingL
-                anchors.topMargin: Theme.spacingL
-                spacing: Theme.spacingS
+        // ═══ MÓDULO 3: Red local ════════════════════════════════════
+        ModuleCard {
+            width: parent.width
+            iconName: "lan"
+            title: I18n.trFor("networkAnalyzer", "Your network")
 
-                Row {
-                    spacing: Theme.spacingS
+            StyledText {
+                text: I18n.trFor("networkAnalyzer", "Your IP:") + "  " + (root.localIP || "—")
+                color: Theme.surfaceVariantText
+                font.pixelSize: Theme.fontSizeSmall
+            }
+        }
 
-                    StyledText {
-                        text: I18n.trFor("networkAnalyzer", "Connected Devices")
-                        font.pixelSize: Theme.fontSizeMedium
-                        font.weight: Font.DemiBold
-                        color: Theme.surfaceText
-                    }
-                    StyledText {
-                        text: "(" + root.devices.length + ")"
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
-                    }
-                }
+        // ═══ MÓDULO 4: Dispositivos ═════════════════════════════════
+        ModuleCard {
+            width: parent.width
+            iconName: "devices"
+            accentColor: Theme.tertiary
+            title: I18n.trFor("networkAnalyzer", "Connected Devices")
+            trailingText: String(root.devices.length)
 
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: Theme.outline
-                    opacity: 0.6
-                }
+            ListView {
+                id: devicesList
+                width: parent.width
+                height: Math.min(root._visibleRows, root.devices.length) * root._rowHeight
+                visible: root.devices.length > 0
+                clip: true
+                model: root.devices
 
-                ListView {
-                    id: devicesList
-                    width: parent.width
-                    height: Math.max(44, Math.min(280, root.devices.length * 44))
-                    clip: true
-                    model: root.devices
+                delegate: Item {
+                    width: devicesList.width
+                    height: root._rowHeight
 
-                    delegate: Item {
-                        width: devicesList.width
-                        height: 44
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.bottomMargin: Theme.spacingXS
+                        radius: Theme.cornerRadius
+                        color: Theme.surfaceContainerHighest
 
-                        Column {
+                        StyledText {
+                            anchors.left: parent.left
+                            anchors.leftMargin: Theme.spacingS
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 1
-
-                            StyledText {
-                                text: modelData.ip
-                                color: Theme.surfaceText
-                                font.pixelSize: Theme.fontSizeSmall
-                                font.weight: Font.Medium
-                            }
-                            StyledText {
-                                text: Helpers.formatMac(modelData.mac)
-                                color: Theme.surfaceVariantText
-                                font.pixelSize: Theme.fontSizeExtraSmall
-                            }
+                            text: modelData.ip
+                            color: Theme.surfaceText
+                            font.pixelSize: Theme.fontSizeSmall
+                            font.weight: Font.Medium
+                        }
+                        StyledText {
+                            anchors.right: parent.right
+                            anchors.rightMargin: Theme.spacingS
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Helpers.formatMac(modelData.mac)
+                            color: Theme.surfaceVariantText
+                            font.pixelSize: Theme.fontSizeSmall
                         }
                     }
                 }
+            }
 
-                StyledText {
-                    visible: root.devices.length === 0
-                    text: I18n.trFor("networkAnalyzer", "No devices detected yet")
-                    color: Theme.surfaceVariantText
-                    font.pixelSize: Theme.fontSizeSmall
-                }
+            StyledText {
+                visible: root.devices.length === 0
+                text: I18n.trFor("networkAnalyzer", "No devices detected yet")
+                color: Theme.surfaceVariantText
+                font.pixelSize: Theme.fontSizeSmall
             }
         }
     }

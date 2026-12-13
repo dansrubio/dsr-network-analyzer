@@ -27,7 +27,7 @@ QtObject {
     property bool scanning: false
 
     function fetchLocalIP() {
-        Proc.runCommand("localIP", ["bash", "-c", "ip route get 1 | awk '{print $7; exit}'"], (stdout, exitCode) => {
+        Proc.runCommand(null, ["bash", "-c", "ip route get 1 | awk '{print $7; exit}'"], (stdout, exitCode) => {
             if (exitCode === 0 && stdout.trim()) {
                 root.localIP = stdout.trim();
             }
@@ -38,7 +38,7 @@ QtObject {
         if (scanning) return;
         scanning = true;
 
-        Proc.runCommand("deviceScan", ["arp-scan", "--localnet"], (stdout, exitCode) => {
+        Proc.runCommand(null, ["arp-scan", "--localnet"], (stdout, exitCode) => {
             scanning = false;
             if (exitCode !== 0) {
                 console.warn("DeviceScannerService: arp-scan failed with exit code", exitCode);

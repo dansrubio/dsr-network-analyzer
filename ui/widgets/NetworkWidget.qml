@@ -6,11 +6,12 @@
  * The graph lives in the popup.
  *
  * Responsibilities:
- * - Render download/upload speeds with themed icon and text.
+ * - Render the plugin SVG icon and the download/upload speeds.
  * - Support horizontal and vertical bar orientations.
  *
  * Dependencies:
  * - utils/Helpers.js
+ * - assets/icons/network.svg
  */
 
 import QtQuick
@@ -25,59 +26,62 @@ Item {
 
     property var speed: ({ rx: 0, tx: 0 })
     property bool vertical: false
-    property int iconSize: Theme.iconSize
+    property int iconSize: Theme.iconSizeSmall
     property int textSize: Theme.fontSizeSmall
 
-    implicitWidth: vertical ? _v.implicitWidth : _h.implicitWidth
-    implicitHeight: vertical ? _v.implicitHeight : _h.implicitHeight
+    implicitWidth: layout.implicitWidth
+    implicitHeight: layout.implicitHeight
 
-    Row {
-        id: _h
-        visible: !root.vertical
-        spacing: Theme.spacingXS
+    // Ancho reservado para que la barra no "salte" al cambiar las cifras
+    TextMetrics {
+        id: widest
+        font.pixelSize: root.textSize
+        text: "999.9 MB/s"
+    }
 
-        DIcon {
-            name: "network_check"
-            size: root.iconSize
-            color: Theme.widgetIconColor
-            anchors.verticalCenter: parent.verticalCenter
+    component SpeedLabel: Row {
+        id: label
+
+        property string arrow: ""
+        property color arrowColor: Theme.primary
+        property real value: 0
+
+        spacing: Theme.spacingXXS
+
+        StyledText {
+            text: label.arrow
+            font.pixelSize: root.textSize
+            font.weight: Font.Bold
+            color: label.arrowColor
         }
         StyledText {
-            text: `↓${Helpers.formatSpeed(root.speed.rx)}`
+            text: Helpers.formatSpeed(label.value)
+            width: root.vertical ? implicitWidth : Math.ceil(widest.advanceWidth)
             font.pixelSize: root.textSize
             color: Theme.widgetTextColor
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        StyledText {
-            text: `↑${Helpers.formatSpeed(root.speed.tx)}`
-            font.pixelSize: root.textSize
-            color: Theme.widgetTextColor
-            anchors.verticalCenter: parent.verticalCenter
         }
     }
 
-    Column {
-        id: _v
-        visible: root.vertical
-        spacing: Theme.spacingXS
+    Grid {
+        id: layout
+        columns: root.vertical ? 1 : 3
+        spacing: root.vertical ? Theme.spacingXXS : Theme.spacingS
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
 
-        DIcon {
-            name: "network_check"
+        DSVGIcon {
+            source: Qt.resolvedUrl("../../assets/icons/network.svg")
             size: root.iconSize
-            color: Theme.widgetIconColor
-            anchors.horizontalCenter: parent.horizontalCenter
+            colorOverride: Theme.widgetIconColor
         }
-        StyledText {
-            text: `↓${Helpers.formatSpeed(root.speed.rx)}`
-            font.pixelSize: root.textSize
-            color: Theme.widgetTextColor
-            anchors.horizontalCenter: parent.horizontalCenter
+        SpeedLabel {
+            arrow: "↓"
+            value: root.speed.rx
         }
-        StyledText {
-            text: `↑${Helpers.formatSpeed(root.speed.tx)}`
-            font.pixelSize: root.textSize
-            color: Theme.widgetTextColor
-            anchors.horizontalCenter: parent.horizontalCenter
+        SpeedLabel {
+            arrow: "↑"
+            arrowColor: Theme.tertiary
+            value: root.speed.tx
         }
     }
 }

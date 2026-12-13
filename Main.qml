@@ -28,7 +28,9 @@ import "ui/widgets"
 PluginComponent {
     id: root
 
-    property var speedService: NetworkSpeedService {}
+    property var speedService: NetworkSpeedService {
+        interval: (root.pluginData.refreshInterval || 3) * 1000
+    }
     property var deviceService: DeviceScannerService {}
 
     // ── Pill horizontal ─────────────────────────────────────────────
@@ -54,6 +56,8 @@ PluginComponent {
     popoutContent: Component {
         NetworkPopup {
             speed: root.speedService.speed
+            history: root.speedService.history
+            historySize: root.speedService.historySize
             devices: root.deviceService.devices
             localIP: root.deviceService.localIP
         }
