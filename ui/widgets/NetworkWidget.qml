@@ -2,11 +2,11 @@
  * File: NetworkWidget.qml
  *
  * Description:
- * Compact bar pill for network speeds. Shows icon and download/upload
- * values only. The graph is reserved for the popup.
+ * Compact bar pill for network speeds. Icon and values only.
+ * The graph lives in the popup.
  *
  * Responsibilities:
- * - Render download/upload speed with themed icon and text.
+ * - Render download/upload speeds with themed icon and text.
  * - Support horizontal and vertical bar orientations.
  *
  * Dependencies:
@@ -28,12 +28,11 @@ Item {
     property int iconSize: Theme.iconSize
     property int textSize: Theme.fontSizeSmall
 
-    implicitWidth: vertical ? _verticalLayout.implicitWidth : _horizontalLayout.implicitWidth
-    implicitHeight: vertical ? _verticalLayout.implicitHeight : _horizontalLayout.implicitHeight
+    implicitWidth: vertical ? _v.implicitWidth : _h.implicitWidth
+    implicitHeight: vertical ? _v.implicitHeight : _h.implicitHeight
 
-    // ── Layout horizontal ───────────────────────────────────────────
     Row {
-        id: _horizontalLayout
+        id: _h
         visible: !root.vertical
         spacing: Theme.spacingXS
 
@@ -43,14 +42,12 @@ Item {
             color: Theme.widgetIconColor
             anchors.verticalCenter: parent.verticalCenter
         }
-
         StyledText {
             text: `↓${Helpers.formatSpeed(root.speed.rx)}`
             font.pixelSize: root.textSize
             color: Theme.widgetTextColor
             anchors.verticalCenter: parent.verticalCenter
         }
-
         StyledText {
             text: `↑${Helpers.formatSpeed(root.speed.tx)}`
             font.pixelSize: root.textSize
@@ -59,9 +56,8 @@ Item {
         }
     }
 
-    // ── Layout vertical ─────────────────────────────────────────────
     Column {
-        id: _verticalLayout
+        id: _v
         visible: root.vertical
         spacing: Theme.spacingXS
 
@@ -71,14 +67,12 @@ Item {
             color: Theme.widgetIconColor
             anchors.horizontalCenter: parent.horizontalCenter
         }
-
         StyledText {
             text: `↓${Helpers.formatSpeed(root.speed.rx)}`
             font.pixelSize: root.textSize
             color: Theme.widgetTextColor
             anchors.horizontalCenter: parent.horizontalCenter
         }
-
         StyledText {
             text: `↑${Helpers.formatSpeed(root.speed.tx)}`
             font.pixelSize: root.textSize
