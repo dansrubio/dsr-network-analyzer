@@ -30,3 +30,8 @@ Install dependencies on Debian/Ubuntu:
 
 ```bash
 sudo apt install dgop arp-scan
+
+### Arch Linux / CachyOS / Manjaro
+
+```bash
+sudo pacman -S dgop arp-scan

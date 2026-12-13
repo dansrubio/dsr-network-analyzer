@@ -23,6 +23,10 @@ import qs.Widgets
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
 
+// Importaciones de los directorios locales de componentes
+import "modules/services"
+import "modules/handler"
+
 PluginComponent {
     id: root
 
