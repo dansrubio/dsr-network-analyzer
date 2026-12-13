@@ -16,6 +16,8 @@
  * - modules/services/ConnectionService.qml
  * - modules/services/GeoLocationService.qml
  * - modules/services/PingService.qml
+ * - modules/services/InternetStatusService.qml
+ * - modules/services/SpeedTestService.qml
  * - modules/handler/PluginHandler.qml
  * - utils/Helpers.js
  * - ui/popups/NetworkPopup.qml
@@ -46,12 +48,22 @@ PluginComponent {
 
     property var handler: PluginHandler {}
     property var connectionService: ConnectionService {
-        active: root.loaded && (root.config.showConnection || root.config.showLocation || root.config.showDevices)
+        active: root.loaded && (root.config.showConnection || root.config.showLocation || root.config.showDevices || root.config.showInternet)
     }
     property var speedService: NetworkSpeedService {
         interval: root.config.refreshInterval * 1000
         pluginService: root.pluginService
         pluginId: root.pluginId
+        monthlyLimit: root.config.monthlyLimit
+        resetDay: root.config.resetDay
+        onLimitReached: level => root.handler.notifyLimit(level)
+    }
+    property var internetService: InternetStatusService {
+        active: root.loaded && root.config.showInternet
+        gateway: root.connectionService.gateway
+    }
+    property var speedTestService: SpeedTestService {
+        sizeMB: parseInt(root.config.testSize, 10)
     }
     property var pingService: PingService {
         active: root.loaded && (root.config.showPing || root.config.barPing)
@@ -114,6 +126,8 @@ PluginComponent {
             geoService: root.geoService
             deviceService: root.deviceService
             pingService: root.pingService
+            internetService: root.internetService
+            speedTestService: root.speedTestService
             usage: root.speedService.usage
             config: root.config
         }

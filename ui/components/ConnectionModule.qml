@@ -15,6 +15,8 @@
 import QtQuick
 import qs.Common
 import qs.Widgets
+import qs.DCommon.Widgets
+import qs.Services
 
 ModuleCard {
     id: root
@@ -51,6 +53,35 @@ ModuleCard {
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.surfaceText
         }
+    }
+
+    // Perfiles de NetworkManager que gestiona el shell
+    Flow {
+        width: parent.width
+        spacing: Theme.spacingXS
+        visible: DMSNetworkService.vpnAvailable
+
+        Repeater {
+            model: DMSNetworkService.vpnProfiles
+
+            DButton {
+                required property var modelData
+                readonly property bool on: DMSNetworkService.activeUuids.indexOf(modelData.uuid) >= 0
+
+                variant: on ? "filled" : "tonal"
+                enabled: !DMSNetworkService.vpnIsBusy
+                iconName: on ? "link_off" : "vpn_key"
+                text: (on ? I18n.trFor("dsrnetworkAnalyzer", "Disconnect %1") : I18n.trFor("dsrnetworkAnalyzer", "Connect %1")).arg(modelData.name)
+                onClicked: on ? DMSNetworkService.disconnectVpn(modelData.uuid) : DMSNetworkService.connectVpn(modelData.uuid)
+            }
+        }
+    }
+    StyledText {
+        width: parent.width
+        visible: !DMSNetworkService.vpnAvailable || DMSNetworkService.vpnProfiles.length === 0
+        text: I18n.trFor("dsrnetworkAnalyzer", "To connect from here, add the VPN to NetworkManager.")
+        font.pixelSize: Theme.fontSizeSmall
+        color: Theme.surfaceVariantText
     }
 
     InfoRow {

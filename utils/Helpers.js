@@ -20,6 +20,15 @@ var DEFAULTS = {
     showConnection: true,
     showLocation: true,
     showDevices: true,
+    showUsage: true,
+    showInternet: true,
+    showWifi: true,
+    showSpeedTest: true,
+    summaryOrder: ["internet", "speed", "history", "usage", "speedtest"],
+    networkOrder: ["wifi", "connection", "location"],
+    monthlyLimit: 0,
+    resetDay: 1,
+    testSize: "10",
     barStyle: "stacked",
     barIcon: true,
     barPing: false,
@@ -152,6 +161,76 @@ function parsePing(text) {
     return match ? parseFloat(match[1]) : -1;
 }
 
+// ── Módulos ──────────────────────────────────────────────────────
+var MODULES = {
+    internet: { setting: "showInternet", label: "Internet status" },
+    speed: { setting: "showSpeed", label: "Network Speed" },
+    history: { setting: "showHistory", label: "History" },
+    usage: { setting: "showUsage", label: "Data usage" },
+    speedtest: { setting: "showSpeedTest", label: "Speed test" },
+    wifi: { setting: "showWifi", label: "Wi-Fi" },
+    connection: { setting: "showConnection", label: "Connection" },
+    location: { setting: "showLocation", label: "Location" }
+};
+
+// Orden guardado, sin claves desconocidas y con las nuevas al final
+function orderedKeys(saved, defaults) {
+    const keys = (saved || []).filter((k, i) => defaults.indexOf(k) >= 0 && saved.indexOf(k) === i);
+    return keys.concat(defaults.filter(k => keys.indexOf(k) < 0));
+}
+
+function visibleModules(config, order) {
+    return orderedKeys(config[order], DEFAULTS[order]).filter(k => config[MODULES[k].setting]);
+}
+
+// ── Consumo ──────────────────────────────────────────────────────
+// Fecha en que empezó el periodo que se renueva el día `resetDay`
+function periodKey(date, resetDay) {
+    const start = new Date(date.getFullYear(), date.getMonth() - (date.getDate() < resetDay ? 1 : 0), resetDay);
+    return start.getFullYear() + "-" + (start.getMonth() + 1) + "-" + resetDay;
+}
+
+function addUsage(usage, rx, tx, date, resetDay) {
+    const day = date.toDateString();
+    const period = periodKey(date, resetDay);
+    const sameDay = usage.date === day;
+    const samePeriod = usage.period === period;
+    return {
+        date: day,
+        rx: (sameDay ? usage.rx : 0) + rx,
+        tx: (sameDay ? usage.tx : 0) + tx,
+        period: period,
+        // Sin periodo previo (versión anterior), lo de hoy ya cuenta
+        monthRx: (samePeriod ? usage.monthRx : (!usage.period && sameDay ? usage.rx : 0)) + rx,
+        monthTx: (samePeriod ? usage.monthTx : (!usage.period && sameDay ? usage.tx : 0)) + tx,
+        alerted: samePeriod ? (usage.alerted || 0) : 0
+    };
+}
+
+// 0, 80 o 100 según lo gastado del límite
+function limitLevel(bytes, limitGB) {
+    if (!(limitGB > 0)) return 0;
+    const ratio = bytes / (limitGB * 1024 * 1024 * 1024);
+    return ratio >= 1 ? 100 : ratio >= 0.8 ? 80 : 0;
+}
+
+// ── Estado de Internet ───────────────────────────────────────────
+// "ok" | "dns" | "router" | "internet"
+function internetState(routerOk, internetOk, dnsOk) {
+    if (internetOk) return dnsOk ? "ok" : "dns";
+    return routerOk ? "internet" : "router";
+}
+
+function pingStats(history) {
+    const values = (history || []).filter(v => v !== null);
+    if (values.length === 0) return null;
+    return {
+        min: Math.min(...values),
+        avg: values.reduce((a, b) => a + b, 0) / values.length,
+        max: Math.max(...values)
+    };
+}
+
 // ── Ping ─────────────────────────────────────────────────────────
 // Rechaza cualquier cosa que ping pudiera leer como opción
 function isValidHost(host) {
@@ -159,7 +238,8 @@ function isValidHost(host) {
 }
 
 function pingCommand(host) {
-    return ["ping", "-n", "-c", "1", "-W", "2", host];
+    // LC_ALL=C: en español responde "tiempo=" y no se podría leer
+    return ["env", "LC_ALL=C", "ping", "-n", "-c", "1", "-W", "2", host];
 }
 
 // Entrada: `ip -j neigh show` (lista sin privilegios)

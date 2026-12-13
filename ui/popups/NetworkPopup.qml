@@ -2,27 +2,17 @@
  * File: NetworkPopup.qml
  *
  * Description:
- * Popout view split into framed modules: current speed, speed history,
- * connection, location and connected devices. Scrolls if too tall.
- *
- * Responsibilities:
- * - Show current speeds and their history.
- * - Compose the connection, location and devices modules.
+ * Popout with tabs. Modules follow the order chosen in the settings.
  *
  * Dependencies:
  * - utils/Helpers.js
- * - ui/components/ModuleCard.qml
- * - ui/components/SpeedGraph.qml
- * - ui/components/ConnectionModule.qml
- * - ui/components/LocationModule.qml
- * - ui/components/DevicesModule.qml
- * - ui/components/PingModule.qml
+ * - ui/components/*Module.qml
  * - modules/handler/PluginHandler.qml
  */
 
 import QtQuick
-import QtQuick.Window
 import qs.Common
+import QtQuick.Window
 import qs.Widgets
 import qs.DCommon.Widgets
 
@@ -36,72 +26,53 @@ Item {
     property var speed: ({ rx: 0, tx: 0 })
     property var history: []
     property int historySize: 60
+    property var usage: ({ rx: 0, tx: 0, monthRx: 0, monthTx: 0 })
     property var connectionService: null
     property var geoService: null
     property var deviceService: null
     property var pingService: null
-    property var usage: ({ rx: 0, tx: 0 })
+    property var internetService: null
+    property var speedTestService: null
     property var config: Helpers.readConfig({})
 
-    readonly property bool _empty: !(config.showSpeed || config.showHistory || config.showPing
-        || config.showConnection || config.showLocation || config.showDevices)
+    // Solo se muestran las pestañas con algo que enseñar
+    readonly property var tabs: [
+        { key: "summary", text: I18n.trFor("dsrnetworkAnalyzer", "Summary"), icon: "dashboard", modules: Helpers.visibleModules(config, "summaryOrder") },
+        { key: "ping", text: "Ping", icon: "network_ping", modules: config.showPing ? ["ping"] : [] },
+        { key: "network", text: I18n.trFor("dsrnetworkAnalyzer", "Network"), icon: "lan", modules: Helpers.visibleModules(config, "networkOrder") },
+        { key: "devices", text: I18n.trFor("dsrnetworkAnalyzer", "Devices"), icon: "devices", modules: config.showDevices ? ["devices"] : [] }
+    ].filter(tab => tab.modules.length > 0)
+    property string currentTab: "summary"
+    readonly property int tabIndex: Math.max(0, tabs.findIndex(tab => tab.key === currentTab))
+    readonly property real _maxBody: Screen.height > 0 ? Screen.height * 0.7 : 640
+
+    implicitWidth: 360
+    implicitHeight: (bar.visible ? bar.height + Theme.spacingM : 0) + Math.min(modules.implicitHeight, _maxBody)
 
     PluginHandler {
         id: actions
     }
 
-    // El popout del shell ajusta su alto a este valor y ya añade el margen
-    implicitWidth: 360
-    implicitHeight: Screen.height > 0 ? Math.min(modules.implicitHeight, Screen.height * 0.75) : modules.implicitHeight
-
-    // ── Recuadro de velocidad actual ────────────────────────────────
-    component SpeedTile: Rectangle {
-        id: tile
-
-        property string label: ""
-        property string iconName: ""
-        property color accentColor: Theme.primary
-        property real value: 0
-
-        height: tileContent.implicitHeight + Theme.spacingS * 2
-        radius: Theme.cornerRadius
-        color: Theme.surfaceContainerHighest
-
-        Column {
-            id: tileContent
-            anchors.centerIn: parent
-            spacing: Theme.spacingXXS
-
-            Row {
-                spacing: Theme.spacingXS
-                anchors.horizontalCenter: parent.horizontalCenter
-
-                DIcon {
-                    name: tile.iconName
-                    size: Theme.iconSizeSmall
-                    color: tile.accentColor
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                StyledText {
-                    text: tile.label
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-            StyledText {
-                text: Helpers.formatSpeed(tile.value)
-                font.pixelSize: Theme.fontSizeXLarge
-                font.weight: Font.DemiBold
-                color: tile.accentColor
-                anchors.horizontalCenter: parent.horizontalCenter
-            }
+    DTabBar {
+        id: bar
+        width: parent.width
+        visible: root.tabs.length > 1
+        model: root.tabs
+        currentIndex: root.tabIndex
+        spacing: Theme.spacingXS
+        onTabClicked: index => {
+            root.currentTab = root.tabs[index].key;
+            scroller.contentY = 0;
         }
     }
 
     DFlickable {
         id: scroller
-        anchors.fill: parent
+        anchors.top: bar.visible ? bar.bottom : parent.top
+        anchors.topMargin: bar.visible ? Theme.spacingM : 0
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
         contentHeight: modules.implicitHeight
         clip: true
 
@@ -112,93 +83,37 @@ Item {
 
             StyledText {
                 width: parent.width
-                visible: root._empty
+                visible: root.tabs.length === 0
                 text: I18n.trFor("dsrnetworkAnalyzer", "All modules are off. Turn them on in the plugin settings.")
                 color: Theme.surfaceVariantText
             }
 
-            // ═══ MÓDULO 1: Velocidad actual ═════════════════════════════
-            ModuleCard {
-                width: parent.width
-                iconName: "speed"
-                title: I18n.trFor("dsrnetworkAnalyzer", "Network Speed")
-                visible: root.config.showSpeed
+            Repeater {
+                model: root.tabs.length > 0 ? root.tabs[root.tabIndex].modules : []
 
-                Row {
-                    id: tiles
-                    width: parent.width
-                    spacing: Theme.spacingS
+                Loader {
+                    required property string modelData
 
-                    SpeedTile {
-                        width: (tiles.width - tiles.spacing) / 2
-                        label: I18n.trFor("dsrnetworkAnalyzer", "Download")
-                        iconName: "arrow_downward"
-                        value: root.speed.rx
-                    }
-                    SpeedTile {
-                        width: (tiles.width - tiles.spacing) / 2
-                        label: I18n.trFor("dsrnetworkAnalyzer", "Upload")
-                        iconName: "arrow_upward"
-                        accentColor: Theme.tertiary
-                        value: root.speed.tx
-                    }
+                    width: modules.width
+                    sourceComponent: ({
+                        speed: speedModule, history: historyModule, usage: usageModule,
+                        internet: internetModule, speedtest: speedTestModule, ping: pingModule,
+                        wifi: wifiModule, connection: connectionModule, location: locationModule,
+                        devices: devicesModule
+                    })[modelData]
                 }
-
-                StyledText {
-                    width: parent.width
-                    text: I18n.trFor("dsrnetworkAnalyzer", "Today") + ":  ↓ " + Helpers.formatBytes(root.usage.rx) + "   ↑ " + Helpers.formatBytes(root.usage.tx)
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
-                }
-            }
-
-            // ═══ MÓDULO 2: Historial ════════════════════════════════════
-            ModuleCard {
-                width: parent.width
-                iconName: "show_chart"
-                title: I18n.trFor("dsrnetworkAnalyzer", "History")
-                visible: root.config.showHistory
-                trailingText: I18n.trFor("dsrnetworkAnalyzer", "Peak") + ": " + Helpers.formatSpeed(graph.peak)
-
-                SpeedGraph {
-                    id: graph
-                    width: parent.width
-                    history: root.history
-                    historySize: root.historySize
-                }
-            }
-
-            // ═══ MÓDULO 3: Ping ═════════════════════════════════════════
-            PingModule {
-                width: parent.width
-                visible: root.config.showPing
-                ping: root.pingService
-            }
-
-            // ═══ MÓDULO 4: Conexión y VPN ═══════════════════════════════
-            ConnectionModule {
-                visible: root.config.showConnection
-                width: parent.width
-                connection: root.connectionService
-                geo: root.geoService
-                handler: actions
-            }
-
-            // ═══ MÓDULO 5: Ubicación ════════════════════════════════════
-            LocationModule {
-                visible: root.config.showLocation
-                width: parent.width
-                geo: root.geoService
-            }
-
-            // ═══ MÓDULO 6: Dispositivos ═════════════════════════════════
-            DevicesModule {
-                visible: root.config.showDevices
-                aliases: Helpers.aliasMap(root.config.deviceNames)
-                width: parent.width
-                scanner: root.deviceService
-                handler: actions
             }
         }
     }
+
+    Component { id: speedModule; SpeedModule { speed: root.speed } }
+    Component { id: historyModule; HistoryModule { history: root.history; historySize: root.historySize } }
+    Component { id: usageModule; UsageModule { usage: root.usage; limitGB: root.config.monthlyLimit } }
+    Component { id: internetModule; InternetModule { internet: root.internetService } }
+    Component { id: speedTestModule; SpeedTestModule { tester: root.speedTestService } }
+    Component { id: pingModule; PingModule { ping: root.pingService } }
+    Component { id: wifiModule; WifiModule {} }
+    Component { id: connectionModule; ConnectionModule { connection: root.connectionService; geo: root.geoService; handler: actions } }
+    Component { id: locationModule; LocationModule { geo: root.geoService } }
+    Component { id: devicesModule; DevicesModule { scanner: root.deviceService; handler: actions; aliases: Helpers.aliasMap(root.config.deviceNames) } }
 }

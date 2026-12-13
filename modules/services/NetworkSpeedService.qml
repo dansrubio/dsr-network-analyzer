@@ -19,6 +19,8 @@
 import QtQuick
 import qs.Common
 
+import "../../utils/Helpers.js" as Helpers
+
 QtObject {
     id: root
 
@@ -29,7 +31,10 @@ QtObject {
     property int interval: 3000
     property int historySize: 60
     property var history: []
-    property var usage: ({ date: "", rx: 0, tx: 0 })
+    property var usage: ({ date: "", rx: 0, tx: 0, period: "", monthRx: 0, monthTx: 0, alerted: 0 })
+    property real monthlyLimit: 0    // GB, 0 = sin límite
+    property int resetDay: 1
+    signal limitReached(int level)
     property var pluginService: null
     property string pluginId: ""
 
@@ -40,18 +45,26 @@ QtObject {
     // Interfaces virtuales: su tráfico ya pasa por la interfaz física
     readonly property var _ignored: /^(lo$|veth|docker|br-|virbr|vnet|tun|tap|wg|tailscale|zt|ifb|dummy)/
 
-    // ── Consumo del día ─────────────────────────────────────────────
+    // ── Consumo ─────────────────────────────────────────────────────
     function _loadUsage() {
         if (!pluginService || !pluginId) return;
         const saved = pluginService.loadPluginState(pluginId, "usage", null);
-        if (saved && saved.date === new Date().toDateString())
-            usage = saved;
+        if (saved)
+            usage = saved;   // lo vencido se descarta en la siguiente muestra, ya con los ajustes
     }
 
     function _addUsage(rx, tx) {
-        const today = new Date().toDateString();
-        const base = usage.date === today ? usage : { rx: 0, tx: 0 };
-        usage = { date: today, rx: base.rx + rx, tx: base.tx + tx };
+        const next = Helpers.addUsage(usage, rx, tx, new Date(), resetDay);
+        const level = Helpers.limitLevel(next.monthRx + next.monthTx, monthlyLimit);
+        // Se consulta lo guardado para que solo avise una de las barras
+        const saved = pluginService ? pluginService.loadPluginState(pluginId, "usage", null) : null;
+        const told = saved && saved.period === next.period ? Math.max(next.alerted, saved.alerted || 0) : next.alerted;
+        next.alerted = Math.max(told, level);
+        usage = next;
+        if (level > told) {
+            _saveUsage();
+            limitReached(level);
+        }
     }
 
     function _saveUsage() {

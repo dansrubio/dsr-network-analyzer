@@ -29,6 +29,10 @@ QtObject {
             ToastService.showInfo(I18n.trFor("dsrnetworkAnalyzer", "New device on your network: %1").arg(device.ip + " " + (device.host || device.vendor || device.mac)));
     }
 
+    function notifyLimit(level) {
+        ToastService.showInfo(I18n.trFor("dsrnetworkAnalyzer", "You have used %1% of your monthly data").arg(level));
+    }
+
     function openWeb(ip) {
         Qt.openUrlExternally("http://" + ip);
     }

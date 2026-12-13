@@ -67,6 +67,70 @@ PluginSettings {
         defaultValue: Helpers.DEFAULTS.showDevices
     }
 
+    ToggleSetting {
+        settingKey: "showInternet"
+        label: I18n.trFor("dsrnetworkAnalyzer", "Internet status")
+        defaultValue: Helpers.DEFAULTS.showInternet
+    }
+
+    ToggleSetting {
+        settingKey: "showUsage"
+        label: I18n.trFor("dsrnetworkAnalyzer", "Data usage")
+        defaultValue: Helpers.DEFAULTS.showUsage
+    }
+
+    ToggleSetting {
+        settingKey: "showSpeedTest"
+        label: I18n.trFor("dsrnetworkAnalyzer", "Speed test")
+        defaultValue: Helpers.DEFAULTS.showSpeedTest
+    }
+
+    ToggleSetting {
+        settingKey: "showWifi"
+        label: I18n.trFor("dsrnetworkAnalyzer", "Wi-Fi")
+        defaultValue: Helpers.DEFAULTS.showWifi
+    }
+
+    OrderSetting {
+        page: root
+        settingKey: "summaryOrder"
+        label: I18n.trFor("dsrnetworkAnalyzer", "Order in Summary tab")
+    }
+
+    OrderSetting {
+        page: root
+        settingKey: "networkOrder"
+        label: I18n.trFor("dsrnetworkAnalyzer", "Order in Network tab")
+    }
+
+    SliderSetting {
+        settingKey: "monthlyLimit"
+        label: I18n.trFor("dsrnetworkAnalyzer", "Monthly data limit (0 = none)")
+        defaultValue: Helpers.DEFAULTS.monthlyLimit
+        minimum: 0
+        maximum: 200
+        unit: "GB"
+    }
+
+    SliderSetting {
+        settingKey: "resetDay"
+        label: I18n.trFor("dsrnetworkAnalyzer", "Day your plan renews")
+        defaultValue: Helpers.DEFAULTS.resetDay
+        minimum: 1
+        maximum: 28
+    }
+
+    SelectionSetting {
+        settingKey: "testSize"
+        label: I18n.trFor("dsrnetworkAnalyzer", "Speed test size")
+        options: [
+            { label: "5 MB", value: "5" },
+            { label: "10 MB", value: "10" },
+            { label: "25 MB", value: "25" }
+        ]
+        defaultValue: Helpers.DEFAULTS.testSize
+    }
+
     StyledText {
         text: I18n.trFor("dsrnetworkAnalyzer", "Bar")
         font.pixelSize: Theme.fontSizeLarge

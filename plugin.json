@@ -2,7 +2,7 @@
   "id": "dsrnetworkAnalyzer",
   "name": "DSR Network Analyzer",
   "description": "Real-time network speed monitor for the bar and LAN device scanner with a detailed popout.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "dansrubio",
   "repository": "https://github.com/dansrubio/dsr-network-analyzer",
   "homepage": "https://github.com/dansrubio/dsr-network-analyzer",

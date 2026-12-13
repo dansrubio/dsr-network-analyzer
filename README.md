@@ -17,6 +17,9 @@ A bar widget for Dux Modular Shell (DMS) that displays **real-time download and 
 
 ## Features
 
+- Popout tabs: Summary, Ping, Network and Devices, with sortable modules.
+- Internet status (router, connection or DNS), Wi-Fi signal, VPN connect/disconnect.
+- Monthly data limit with alerts, and on-demand speed test (speed.cloudflare.com).
 - Compact bar pill: stacked, single line or icon only, with optional ping.
 - Popout modules that can be turned on and off in the settings:
   speed and data used today, history, ping, connection/VPN, location and devices.

@@ -1,0 +1,49 @@
+/*
+ * File: InternetStatusService.qml
+ *
+ * Description:
+ * Tells apart router, Internet and DNS failures.
+ *
+ * Dependencies:
+ * - ping, getent
+ * - utils/Helpers.js
+ */
+
+import QtQuick
+import qs.Common
+import "../../utils/Helpers.js" as Helpers
+
+QtObject {
+    id: root
+
+    property bool active: false
+    property string gateway: ""
+    property string state: ""        // "" (comprobando) | "ok" | "dns" | "router" | "internet"
+    property int _round: 0
+
+    function check() {
+        const round = ++_round;
+        const results = {};
+        const done = (key, ok) => {
+            results[key] = ok;
+            if (round === root._round && Object.keys(results).length === 3)
+                root.state = Helpers.internetState(results.router, results.internet, results.dns);
+        };
+        if (gateway)
+            Proc.runCommand(null, Helpers.pingCommand(gateway), (out, code) => done("router", code === 0));
+        else
+            done("router", false);
+        Proc.runCommand(null, Helpers.pingCommand("1.1.1.1"), (out, code) => done("internet", code === 0));
+        Proc.runCommand(null, ["getent", "ahosts", "cloudflare.com"], (out, code) => done("dns", code === 0));
+    }
+
+    onGatewayChanged: if (active) check()
+
+    property var timer: Timer {
+        interval: 30000
+        running: root.active
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.check()
+    }
+}
