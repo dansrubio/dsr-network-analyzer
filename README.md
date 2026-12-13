@@ -6,7 +6,7 @@ Project documentation, installation instructions,
 configuration details, and usage examples.
 -->
 
-# Network Analyzer — Dux Shell Plugin
+# DSR Network Analyzer — Dux Shell Plugin
 
 A bar widget for Dux Modular Shell (DMS) that displays **real-time download and upload speeds** in the bar and, on click, opens a popout with your **local IP address** and a **list of all devices connected to your local network**.
 
