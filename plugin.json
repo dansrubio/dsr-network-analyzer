@@ -2,7 +2,7 @@
   "id": "networkAnalyzer",
   "name": "Network Analyzer",
   "description": "Monitors network speed and shows connected devices on your local network.",
-  "version": "1.0.9",
+  "version": "1.0.11",
   "author": "dansrubio",
   "repository": "https://github.com/dansrubio/network-analyzer-dux-shell",
   "icon": "network_check",
