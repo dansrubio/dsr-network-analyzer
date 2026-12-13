@@ -99,12 +99,14 @@ Item {
 
         // ── BLOQUE 2: Dispositivos ─────────────────────────────────
         Rectangle {
+            id: devicesBlock
             width: parent.width
-            height: parent.height - infoBlock.height - Theme.spacingM
+            height: devicesContent.implicitHeight + Theme.spacingM * 2
             radius: Theme.cornerRadius
             color: Theme.surfaceContainerHigh
 
             Column {
+                id: devicesContent
                 anchors.fill: parent
                 anchors.margins: Theme.spacingM
                 spacing: Theme.spacingS
@@ -118,7 +120,7 @@ Item {
 
                 ListView {
                     width: parent.width
-                    height: parent.height - 28
+                    height: Math.min(320, contentHeight)
                     clip: true
                     spacing: 4
                     model: root.devices

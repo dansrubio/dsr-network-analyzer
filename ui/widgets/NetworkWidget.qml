@@ -23,13 +23,11 @@ import "../../utils/Helpers.js" as Helpers
 Item {
     id: root
 
-    // ── API pública ─────────────────────────────────────────────────
     property var speed: ({ rx: 0, tx: 0 })
     property bool vertical: false
     property int iconSize: Theme.iconSize
     property int textSize: Theme.fontSizeSmall
 
-    // ── Dimensiones ─────────────────────────────────────────────────
     implicitWidth: vertical ? _verticalLayout.implicitWidth : _horizontalLayout.implicitWidth
     implicitHeight: vertical ? _verticalLayout.implicitHeight : _horizontalLayout.implicitHeight
 

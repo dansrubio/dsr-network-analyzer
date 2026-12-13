@@ -45,7 +45,8 @@ QtObject {
     function _fetch() {
         const args = ["dgop", "net-rate", "--json"];
         if (_cursor !== "") {
-            args.push("--cursor=" + _cursor);
+            // ✅ CORRECTO: --cursor y el valor como argumentos separados
+            args.push("--cursor", _cursor);
         }
 
         Proc.runCommand("networkSpeed", args, (stdout, exitCode) => {
@@ -53,6 +54,7 @@ QtObject {
             if (exitCode !== 0) {
                 hasError = true;
                 errorMessage = "dgop falló (código " + exitCode + ")";
+                console.warn("NetworkSpeedService:", errorMessage);
                 return;
             }
 
