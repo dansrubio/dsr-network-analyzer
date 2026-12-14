@@ -13,6 +13,7 @@ import QtQuick
 import qs.Common
 import qs.Widgets
 import qs.DCommon.Widgets
+import "../../utils"
 
 ModuleCard {
     id: root
@@ -22,18 +23,18 @@ ModuleCard {
 
     iconName: state === "" || state === "ok" ? "public" : "public_off"
     accentColor: state === "" || state === "ok" ? Theme.primary : Theme.error
-    title: I18n.trFor("dsrnetworkAnalyzer", "Internet status")
+    title: Tr.tr("Internet status")
 
     StyledText {
         width: parent.width
         text: {
             const texts = {
-                ok: I18n.trFor("dsrnetworkAnalyzer", "Connected"),
-                dns: I18n.trFor("dsrnetworkAnalyzer", "DNS is failing: names do not resolve"),
-                router: I18n.trFor("dsrnetworkAnalyzer", "The router does not answer"),
-                internet: I18n.trFor("dsrnetworkAnalyzer", "The router answers, but there is no Internet")
+                ok: Tr.tr("Connected"),
+                dns: Tr.tr("DNS is failing: names do not resolve"),
+                router: Tr.tr("The router does not answer"),
+                internet: Tr.tr("The router answers, but there is no Internet")
             };
-            return texts[root.state] || I18n.trFor("dsrnetworkAnalyzer", "Checking…");
+            return texts[root.state] || Tr.tr("Checking…");
         }
         color: root.state === "" || root.state === "ok" ? Theme.surfaceText : Theme.error
         font.pixelSize: Theme.fontSizeMedium

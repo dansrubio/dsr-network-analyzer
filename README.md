@@ -17,17 +17,18 @@ A bar widget for Dux Modular Shell (DMS) that displays **real-time download and 
 
 ## Features
 
-- Popout tabs: Summary, Ping, Network and Devices, with sortable modules.
-- Internet status (router, connection or DNS), Wi-Fi signal, VPN connect/disconnect.
-- Monthly data limit with alerts, and on-demand speed test (speed.cloudflare.com).
-- Compact bar pill: stacked, single line or icon only, with optional ping.
-- Popout modules that can be turned on and off in the settings:
-  speed and data used today, history, ping, connection/VPN, location and devices.
-- Ping to configurable servers (1.1.1.1 by default).
-- VPN state, local and public IP, provider, real and IP-based location.
-- Devices with vendor, host name and your own names; copy, ping or open them.
-- Alert when a new device joins the network.
-- English and Spanish.
+- Popout tabs: Summary, Ping, Network, Devices and Activity, with sortable modules.
+- Internet status (router, connection or DNS) and an outage log with CSV export.
+- Daily and monthly consumption chart, monthly data limit, on-demand speed test.
+- Alerts (each can be turned off): Internet down, VPN or interface disconnected,
+  sustained high latency, new device, data limit.
+- Wi-Fi details, QR code to share it, and hotspot (when the shell supports it).
+- VPN connect/disconnect, local and public IP, provider, real and IP-based location.
+- Devices: labels, right-click menu (ping, traceroute, SSH, web, copy), Wake-on-LAN
+  for labelled devices that are off. Tap an IP to copy it.
+- Top programs by bandwidth.
+- "Copy report" as Markdown or JSON (public IP left out unless enabled).
+- Language selectable in the settings (shell language, Spanish or English).
 
 ## Supported surfaces
 
@@ -45,6 +46,10 @@ be turned off in the settings. The real location is never looked up outside a VP
 |---|---|---|
 | **DMS** `>= 2.0.0` | Host shell | ✅ |
 | **arp-scan** | Local network device discovery | ✅ |
+| **curl** | Public IP and speed test | ✅ |
+| **iproute2** (`ip`, `ss`), **ping** | Connection, processes, latency | ✅ |
+| **python3** | Wake-on-LAN | optional |
+| **traceroute** or **tracepath** | Traceroute | optional |
 | **dgop** | *(not required)* — speeds read from `/proc/net/dev` | ❌ |
 
 > **Note:** This plugin reads `/proc/net/dev` directly to compute network rates. You do **not** need `dgop` installed.
@@ -60,6 +65,12 @@ sudo setcap cap_net_raw+ep "$(PATH="$PATH:/usr/sbin" command -v arp-scan)"
 ```
 
 This lets every local user run `arp-scan`.
+
+## Limits
+
+- Consumption is this computer only; the outage log only covers times the shell was running.
+- Top processes uses `ss`: your own programs and TCP only (QUIC/UDP are not counted).
+- Wake-on-LAN must be enabled in the target's BIOS and network card; it usually needs a cable.
 
 ## Installation
 

@@ -19,6 +19,7 @@ import qs.Widgets
 import qs.DCommon.Widgets
 
 import "../../utils/Helpers.js" as Helpers
+import "../../utils"
 
 ModuleCard {
     id: root
@@ -80,9 +81,9 @@ ModuleCard {
                     StyledText {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        text: !Helpers.isValidHost(row.host) ? I18n.trFor("dsrnetworkAnalyzer", "Invalid")
+                        text: !Helpers.isValidHost(row.host) ? Tr.tr("Invalid")
                             : !row.result ? "…"
-                            : row.result.last < 0 ? I18n.trFor("dsrnetworkAnalyzer", "Timeout")
+                            : row.result.last < 0 ? Tr.tr("Timeout")
                             : Math.round(row.result.last) + " ms"
                         font.pixelSize: Theme.fontSizeXLarge
                         font.weight: Font.DemiBold
@@ -105,8 +106,8 @@ ModuleCard {
                 StyledText {
                     width: parent.width
                     visible: row.result !== undefined
-                    text: (row.stats ? "Min " + Math.round(row.stats.min) + " · " + I18n.trFor("dsrnetworkAnalyzer", "Avg") + " " + Math.round(row.stats.avg) + " · Max " + Math.round(row.stats.max) + " ms   " : "")
-                        + (row.lost ? Math.round(100 * row.lost / row.result.history.length) + "% " + I18n.trFor("dsrnetworkAnalyzer", "lost") : "")
+                    text: (row.stats ? "Min " + Math.round(row.stats.min) + " · " + Tr.tr("Avg") + " " + Math.round(row.stats.avg) + " · Max " + Math.round(row.stats.max) + " ms   " : "")
+                        + (row.lost ? Math.round(100 * row.lost / row.result.history.length) + "% " + Tr.tr("lost") : "")
                     font.pixelSize: Theme.fontSizeSmall
                     color: Theme.surfaceVariantText
                 }
@@ -117,7 +118,7 @@ ModuleCard {
     StyledText {
         width: parent.width
         visible: !root.ping || root.ping.servers.length === 0
-        text: I18n.trFor("dsrnetworkAnalyzer", "Add servers in the plugin settings")
+        text: Tr.tr("Add servers in the plugin settings")
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.surfaceVariantText
     }

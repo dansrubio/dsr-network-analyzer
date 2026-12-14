@@ -16,6 +16,7 @@ import qs.Widgets
 import qs.DCommon.Widgets
 
 import "../../utils/Helpers.js" as Helpers
+import "../../utils"
 
 ModuleCard {
     id: root
@@ -23,7 +24,7 @@ ModuleCard {
     property var tester: null
 
     iconName: "rocket_launch"
-    title: I18n.trFor("dsrnetworkAnalyzer", "Speed test")
+    title: Tr.tr("Speed test")
 
     StyledText {
         width: parent.width
@@ -35,15 +36,15 @@ ModuleCard {
     StyledText {
         width: parent.width
         visible: root.tester && root.tester.failed
-        text: I18n.trFor("dsrnetworkAnalyzer", "The test failed")
+        text: Tr.tr("The test failed")
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.error
     }
     DButton {
         variant: "tonal"
         iconName: "play_arrow"
-        text: root.tester && root.tester.running ? I18n.trFor("dsrnetworkAnalyzer", "Testing…")
-            : I18n.trFor("dsrnetworkAnalyzer", "Start (uses about %1 MB)").arg(root.tester ? root.tester.totalMB : 0)
+        text: root.tester && root.tester.running ? Tr.tr("Testing…")
+            : Tr.tr("Start (uses about %1 MB)").arg(root.tester ? root.tester.totalMB : 0)
         onClicked: root.tester.start()
     }
 }

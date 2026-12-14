@@ -15,6 +15,7 @@ import qs.Widgets
 import qs.DCommon.Widgets
 
 import "../../utils/Helpers.js" as Helpers
+import "../../utils"
 
 Column {
     id: root
@@ -62,7 +63,7 @@ Column {
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: (index + 1) + ". " + I18n.trFor("dsrnetworkAnalyzer", Helpers.MODULES[modelData].label)
+                text: (index + 1) + ". " + Tr.tr(Helpers.MODULES[modelData].label)
                 color: Theme.surfaceText
             }
             Row {

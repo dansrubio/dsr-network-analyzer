@@ -15,6 +15,7 @@ import qs.Widgets
 import qs.DCommon.Widgets
 
 import "../../utils/Helpers.js" as Helpers
+import "../../utils"
 
 ModuleCard {
     id: root
@@ -22,7 +23,7 @@ ModuleCard {
     property var speed: ({ rx: 0, tx: 0 })
 
     iconName: "speed"
-    title: I18n.trFor("dsrnetworkAnalyzer", "Network Speed")
+    title: Tr.tr("Network Speed")
 
     Row {
         id: tiles
@@ -31,8 +32,8 @@ ModuleCard {
 
         Repeater {
             model: [
-                { label: I18n.trFor("dsrnetworkAnalyzer", "Download"), icon: "arrow_downward", value: root.speed.rx, color: Theme.primary },
-                { label: I18n.trFor("dsrnetworkAnalyzer", "Upload"), icon: "arrow_upward", value: root.speed.tx, color: Theme.tertiary }
+                { label: Tr.tr("Download"), icon: "arrow_downward", value: root.speed.rx, color: Theme.primary },
+                { label: Tr.tr("Upload"), icon: "arrow_upward", value: root.speed.tx, color: Theme.tertiary }
             ]
 
             Rectangle {

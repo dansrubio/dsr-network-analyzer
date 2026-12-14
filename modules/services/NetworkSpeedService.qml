@@ -10,10 +10,11 @@
  * - Poll /proc/net/dev every `interval` milliseconds.
  * - Compute per-second byte rates, skipping loopback and virtual interfaces.
  * - Expose the aggregated result as { rx, tx } plus a rolling history.
- * - Count the data used today and keep it across restarts.
+ * - Count the data used per day and month and keep it across restarts,
+ *   including traffic while the shell was not running (same boot).
  *
  * Dependencies:
- * - /proc/net/dev (Linux kernel)
+ * - /proc/net/dev and boot_id (Linux kernel)
  */
 
 import QtQuick
@@ -42,6 +43,7 @@ QtObject {
     property real _prevRx: -1
     property real _prevTx: -1
     property real _prevTime: 0
+    property var _saved: null    // contadores guardados, pendientes de recuperar
     // Interfaces virtuales: su tráfico ya pasa por la interfaz física
     readonly property var _ignored: /^(lo$|veth|docker|br-|virbr|vnet|tun|tap|wg|tailscale|zt|ifb|dummy)/
 
@@ -49,8 +51,10 @@ QtObject {
     function _loadUsage() {
         if (!pluginService || !pluginId) return;
         const saved = pluginService.loadPluginState(pluginId, "usage", null);
-        if (saved)
+        if (saved) {
             usage = saved;   // lo vencido se descarta en la siguiente muestra, ya con los ajustes
+            _saved = saved.counters || null;
+        }
     }
 
     function _addUsage(rx, tx) {
@@ -86,13 +90,16 @@ QtObject {
     // ── Lectura y cálculo ───────────────────────────────────────────
     function _sample() {
         // id null: un id fijo se comparte entre todas las instancias de la barra
-        Proc.runCommand(null, ["cat", "/proc/net/dev"], (stdout, exitCode) => {
+        Proc.runCommand(null, ["cat", "/proc/net/dev", "/proc/sys/kernel/random/boot_id"], (stdout, exitCode) => {
             // Bloque: errores de lectura
             if (exitCode !== 0) {
                 hasError = true;
                 errorMessage = "No se pudo leer /proc/net/dev";
                 return;
             }
+
+            // Sin ajustes aún no se sabe qué hay guardado
+            if (!root.pluginService) return;
 
             // Bloque: parseo del archivo
             let rx = 0;
@@ -116,6 +123,15 @@ QtObject {
                 tx += parseInt(nums[8], 10) || 0;
             }
 
+            // Bloque: lo transferido mientras el shell no corría
+            const boot = lines.filter(l => l.trim() !== "").pop().trim();
+            if (root._saved && root._prevRx < 0) {
+                const gap = Helpers.counterGap(root._saved, boot, rx, tx);
+                if (gap)
+                    root._addUsage(gap.rx, gap.tx);
+                root._saved = null;
+            }
+
             // Bloque: cálculo de tasa
             const now = Date.now();
             if (root._prevRx >= 0 && root._prevTime > 0) {
@@ -128,6 +144,7 @@ QtObject {
                         tx: Math.round(dtx / dt)
                     };
                     root._addUsage(drx, dtx);
+                    root.usage.counters = { boot: boot, rx: rx, tx: tx };
                     root.history = root.history.concat([root.speed]).slice(-root.historySize);
                 }
             }

@@ -7,6 +7,7 @@
  * Responsibilities:
  * - Human-readable speed formatting.
  * - MAC address formatting.
+ * - Parsers and pure logic used by the services (testable without the shell).
  *
  * Dependencies:
  * - None.
@@ -24,8 +25,14 @@ var DEFAULTS = {
     showInternet: true,
     showWifi: true,
     showSpeedTest: true,
+    showConsumption: true,
+    showOutages: true,
+    showProcesses: true,
+    showHotspot: true,
+    language: "auto",
     summaryOrder: ["internet", "speed", "history", "usage", "speedtest"],
-    networkOrder: ["wifi", "connection", "location"],
+    networkOrder: ["wifi", "connection", "location", "hotspot"],
+    activityOrder: ["consumption", "outages", "processes"],
     monthlyLimit: 0,
     resetDay: 1,
     testSize: "10",
@@ -38,7 +45,18 @@ var DEFAULTS = {
     publicLookup: true,
     realLocation: "",
     alertNewDevices: true,
-    deviceNames: []
+    deviceNames: [],
+    scanInterval: 30,
+    checkInterval: 30,
+    notifyStyle: "desktop",
+    alertConnection: true,
+    alertVpn: true,
+    alertInterface: true,
+    alertLatency: 0,
+    latencySamples: 3,
+    processCount: 5,
+    sshUser: "",
+    reportPublicInfo: false
 };
 
 function readConfig(data) {
@@ -120,7 +138,8 @@ function parseNetworkState(text) {
         idleTunnel: tunnels.find(name => name !== routedDev) || "",
         lanInterface: lan ? lan.dev : "",
         gateway: lan ? (lan.gateway || "") : "",
-        localIP: address ? address.local : ""
+        localIP: address ? address.local : "",
+        broadcast: address ? (address.broadcast || "") : ""
     };
 }
 
@@ -168,6 +187,10 @@ var MODULES = {
     history: { setting: "showHistory", label: "History" },
     usage: { setting: "showUsage", label: "Data usage" },
     speedtest: { setting: "showSpeedTest", label: "Speed test" },
+    consumption: { setting: "showConsumption", label: "Consumption history" },
+    outages: { setting: "showOutages", label: "Outage log" },
+    processes: { setting: "showProcesses", label: "Top processes" },
+    hotspot: { setting: "showHotspot", label: "Hotspot" },
     wifi: { setting: "showWifi", label: "Wi-Fi" },
     connection: { setting: "showConnection", label: "Connection" },
     location: { setting: "showLocation", label: "Location" }
@@ -195,7 +218,11 @@ function addUsage(usage, rx, tx, date, resetDay) {
     const period = periodKey(date, resetDay);
     const sameDay = usage.date === day;
     const samePeriod = usage.period === period;
+    const before = { rx: sameDay ? usage.rx : 0, tx: sameDay ? usage.tx : 0 };
     return {
+        days: _accumulate(usage.days, dayKey(date), before, rx, tx, 62),
+        months: _accumulate(usage.months, dayKey(date).substring(0, 7), before, rx, tx, 12),
+        counters: usage.counters,
         date: day,
         rx: (sameDay ? usage.rx : 0) + rx,
         tx: (sameDay ? usage.tx : 0) + tx,
@@ -205,6 +232,44 @@ function addUsage(usage, rx, tx, date, resetDay) {
         monthTx: (samePeriod ? usage.monthTx : (!usage.period && sameDay ? usage.tx : 0)) + tx,
         alerted: samePeriod ? (usage.alerted || 0) : 0
     };
+}
+
+function dayKey(date) {
+    const two = n => (n < 10 ? "0" : "") + n;
+    return date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate());
+}
+
+// Suma a la entrada `key` de [{ key, rx, tx }] y conserva las `keep` últimas.
+// `before` es lo ya contado hoy por una versión sin historial.
+function _accumulate(list, key, before, rx, tx, keep) {
+    const items = (list || []).slice();
+    const last = items[items.length - 1];
+    if (last && last.key === key)
+        items[items.length - 1] = { key: key, rx: last.rx + rx, tx: last.tx + tx };
+    else
+        items.push({ key: key, rx: (items.length ? 0 : before.rx) + rx, tx: (items.length ? 0 : before.tx) + tx });
+    return items.slice(-keep);
+}
+
+// Un valor por cada día del mes de `date`
+function monthDays(days, date) {
+    const byKey = {};
+    for (const item of days || [])
+        byKey[item.key] = item;
+    const count = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    const prefix = dayKey(date).substring(0, 8);
+    const result = [];
+    for (let day = 1; day <= count; day++) {
+        const item = byKey[prefix + (day < 10 ? "0" : "") + day];
+        result.push({ label: String(day), rx: item ? item.rx : 0, tx: item ? item.tx : 0 });
+    }
+    return result;
+}
+
+// Tráfico desde la última muestra guardada, si el equipo no se ha reiniciado
+function counterGap(saved, boot, rx, tx) {
+    if (!saved || !boot || saved.boot !== boot || rx < saved.rx || tx < saved.tx) return null;
+    return { rx: rx - saved.rx, tx: tx - saved.tx };
 }
 
 // 0, 80 o 100 según lo gastado del límite
@@ -264,9 +329,144 @@ function parseIpWho(text) {
         return {
             ip: data.ip,
             place: places.filter((p, i) => p && places.indexOf(p) === i).join(", "),
-            isp: (data.connection && data.connection.isp) || ""
+            isp: (data.connection && data.connection.isp) || "",
+            coordinates: typeof data.latitude === "number" && typeof data.longitude === "number"
+                ? data.latitude + "," + data.longitude : ""
         };
     } catch (e) {
         return null;
     }
+}
+
+// ── Cortes de Internet ───────────────────────────────────────────
+// Lista [{ start, end, seen, cause }], la más reciente primero. end 0 = sigue.
+// `failStart` es el inicio de un fallo ya confirmado, o 0.
+function updateOutages(list, state, now, failStart) {
+    const items = (list || []).slice();
+    let opened = null;
+    let closed = null;
+    // Sin comprobaciones durante un rato (equipo suspendido o apagado)
+    if (items.length && !items[0].end && now - items[0].seen > 180000)
+        items[0] = Object.assign({}, items[0], { end: items[0].seen });
+
+    const open = items.length && !items[0].end;
+    if (open) {
+        items[0] = Object.assign({}, items[0], state === "ok" ? { end: now, seen: now } : { seen: now });
+        if (state === "ok") closed = items[0];
+    } else if (state !== "ok" && failStart) {
+        opened = { start: failStart, end: 0, seen: now, cause: state };
+        items.unshift(opened);
+    }
+    return { list: items.slice(0, 200), opened: opened, closed: closed };
+}
+
+function formatDuration(ms) {
+    const seconds = Math.max(0, Math.round(ms / 1000));
+    if (seconds < 60) return seconds + " s";
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return minutes + " min";
+    return Math.floor(minutes / 60) + " h " + (minutes % 60) + " min";
+}
+
+// Milisegundos sin Internet desde `since`
+function downtime(list, since, now) {
+    return (list || []).reduce((total, o) => total + Math.max(0, (o.end || now) - Math.max(o.start, since)), 0);
+}
+
+function outagesCsv(list) {
+    const stamp = ms => ms ? new Date(ms).toISOString() : "";
+    return ["start,end,seconds,cause"].concat((list || []).map(o =>
+        [stamp(o.start), stamp(o.end), o.end ? Math.round((o.end - o.start) / 1000) : "", o.cause].join(","))).join("\n");
+}
+
+// ── Avisos ───────────────────────────────────────────────────────
+// Las últimas `samples` medidas superan el umbral (perder el paquete cuenta)
+function sustainedAbove(history, threshold, samples) {
+    if (!(threshold > 0) || !history || history.length < samples) return false;
+    return history.slice(-samples).every(v => v === null || v > threshold);
+}
+
+// ── Dispositivos ─────────────────────────────────────────────────
+function normalizeMac(mac) {
+    return (mac || "").trim().toUpperCase().replace(/-/g, ":");
+}
+
+function isValidMac(mac) {
+    return /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(normalizeMac(mac));
+}
+
+// Equipos con etiqueta que ahora no responden: se pueden encender
+function offlineDevices(names, lastIPs, online) {
+    const present = online.map(d => normalizeMac(d.mac));
+    return Object.keys(names).filter(mac => isValidMac(mac) && present.indexOf(mac) < 0)
+        .map(mac => ({ ip: lastIPs[mac] || "", mac: mac, vendor: "", host: "", privateMac: false, offline: true }));
+}
+
+function isValidUser(user) {
+    return /^[A-Za-z0-9_][A-Za-z0-9._-]*$/.test(user || "");
+}
+
+// ── Procesos ─────────────────────────────────────────────────────
+// Salida de `ss -tinpHO state established` → { conexión: { name, sent, received } }
+function parseSs(text) {
+    const result = {};
+    for (const line of text.split("\n")) {
+        const user = line.match(/users:\(\("([^"]*)",pid=(\d+)/);
+        if (!user) continue;
+        const columns = line.trim().split(/\s+/);
+        const local = columns[2];
+        const peer = columns[3];
+        if (/^(127\.|\[::1\]|\[::ffff:127\.)/.test(peer)) continue;   // tráfico local
+        const sent = line.match(/\bbytes_acked:(\d+)/);
+        const received = line.match(/\bbytes_received:(\d+)/);
+        result[user[2] + " " + local + " " + peer] = {
+            name: user[1],
+            sent: sent ? Number(sent[1]) : 0,
+            received: received ? Number(received[1]) : 0
+        };
+    }
+    return result;
+}
+
+// Bytes por segundo por programa entre dos lecturas
+function processRates(previous, next, seconds, count) {
+    const totals = {};
+    for (const key in next) {
+        const before = previous[key];
+        if (!before) continue;
+        const name = next[key].name;
+        const total = totals[name] || (totals[name] = { name: name, down: 0, up: 0 });
+        total.down += Math.max(0, next[key].received - before.received) / seconds;
+        total.up += Math.max(0, next[key].sent - before.sent) / seconds;
+    }
+    return Object.keys(totals).map(name => totals[name])
+        .filter(p => p.down + p.up >= 1)
+        .sort((a, b) => (b.down + b.up) - (a.down + a.up))
+        .slice(0, count);
+}
+
+// ── Informe ──────────────────────────────────────────────────────
+function _markdownValue(value) {
+    if (value === null || value === undefined || value === "") return "—";
+    return String(value).replace(/\|/g, "\\|").replace(/\n/g, " ");
+}
+
+// { sección: { clave: valor } | [ { columnas } ] } → Markdown
+function reportMarkdown(report) {
+    const lines = ["# DSR Network Analyzer"];
+    for (const section in report) {
+        const data = report[section];
+        lines.push("", "## " + section);
+        if (Array.isArray(data)) {
+            if (!data.length) { lines.push("—"); continue; }
+            const columns = Object.keys(data[0]);
+            lines.push("| " + columns.join(" | ") + " |", "|" + columns.map(() => "---").join("|") + "|");
+            for (const row of data)
+                lines.push("| " + columns.map(c => _markdownValue(row[c])).join(" | ") + " |");
+        } else {
+            for (const key in data)
+                lines.push("- **" + key + "**: " + _markdownValue(data[key]));
+        }
+    }
+    return lines.join("\n");
 }

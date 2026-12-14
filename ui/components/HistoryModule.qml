@@ -16,6 +16,7 @@ import qs.Widgets
 import qs.DCommon.Widgets
 
 import "../../utils/Helpers.js" as Helpers
+import "../../utils"
 
 ModuleCard {
     id: root
@@ -24,8 +25,8 @@ ModuleCard {
     property int historySize: 60
 
     iconName: "show_chart"
-    title: I18n.trFor("dsrnetworkAnalyzer", "History")
-    trailingText: I18n.trFor("dsrnetworkAnalyzer", "Peak") + ": " + Helpers.formatSpeed(graph.peak)
+    title: Tr.tr("History")
+    trailingText: Tr.tr("Peak") + ": " + Helpers.formatSpeed(graph.peak)
 
     SpeedGraph {
         id: graph

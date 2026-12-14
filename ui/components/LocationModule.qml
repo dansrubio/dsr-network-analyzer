@@ -16,6 +16,8 @@
 import QtQuick
 import qs.Common
 import qs.Widgets
+import qs.DCommon.Widgets
+import "../../utils"
 
 ModuleCard {
     id: root
@@ -23,34 +25,41 @@ ModuleCard {
     property var geo: null
 
     iconName: "location_on"
-    title: I18n.trFor("dsrnetworkAnalyzer", "Location")
+    title: Tr.tr("Location")
 
     InfoRow {
         width: parent.width
         label: {
             const sources = {
-                manual: I18n.trFor("dsrnetworkAnalyzer", "set in settings"),
-                now: I18n.trFor("dsrnetworkAnalyzer", "detected now"),
-                saved: I18n.trFor("dsrnetworkAnalyzer", "last seen without VPN"),
-                unknown: I18n.trFor("dsrnetworkAnalyzer", "not detected yet")
+                manual: Tr.tr("set in settings"),
+                now: Tr.tr("detected now"),
+                saved: Tr.tr("last seen without VPN"),
+                unknown: Tr.tr("not detected yet")
             };
-            return I18n.trFor("dsrnetworkAnalyzer", "Real") + (root.geo ? " · " + sources[root.geo.realSource] : "");
+            return Tr.tr("Real") + (root.geo ? " · " + sources[root.geo.realSource] : "");
         }
         value: root.geo ? root.geo.realPlace : ""
     }
     InfoRow {
         width: parent.width
-        label: root.geo && root.geo.throughVpn ? I18n.trFor("dsrnetworkAnalyzer", "Virtual (through VPN)") : I18n.trFor("dsrnetworkAnalyzer", "According to your IP")
+        label: root.geo && root.geo.throughVpn ? Tr.tr("Virtual (through VPN)") : Tr.tr("According to your IP")
         value: {
             if (!root.geo) return "";
-            if (!root.geo.lookupEnabled) return I18n.trFor("dsrnetworkAnalyzer", "Lookup disabled in settings");
+            if (!root.geo.lookupEnabled) return Tr.tr("Lookup disabled in settings");
             if (root.geo.publicInfo) return root.geo.publicInfo.place;
-            return root.geo.failed ? I18n.trFor("dsrnetworkAnalyzer", "Could not be checked") : "…";
+            return root.geo.failed ? Tr.tr("Could not be checked") : "…";
         }
+    }
+    DButton {
+        visible: root.geo !== null && root.geo.publicInfo !== null && (root.geo.publicInfo.coordinates || "") !== ""
+        variant: "tonal"
+        iconName: "map"
+        text: Tr.tr("Open map")
+        onClicked: Qt.openUrlExternally("https://www.openstreetmap.org/?mlat=" + root.geo.publicInfo.coordinates.replace(",", "&mlon=") + "#map=10/" + root.geo.publicInfo.coordinates.replace(",", "/"))
     }
     StyledText {
         width: parent.width
-        text: I18n.trFor("dsrnetworkAnalyzer", "IP location is approximate (city level).")
+        text: Tr.tr("IP location is approximate (city level).")
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.surfaceVariantText
     }

@@ -10,11 +10,13 @@
  * - Without permissions, fall back to the neighbor table and say why.
  * - Detect devices never seen before.
  * - Resolve host names with `getent hosts`.
- * - Ping a single device on demand.
+ * - Ping or trace a single device on demand, and wake it (Wake-on-LAN).
+ * - Keep the labels and last IP of each device.
  *
  * Dependencies:
  * - arp-scan (external binary)
- * - getent, ping, iproute2
+ * - getent, ping, iproute2, traceroute or tracepath
+ * - tools/wol.py (python3)
  * - utils/Helpers.js
  */
 
@@ -38,6 +40,12 @@ QtObject {
     property var pluginService: null
     property string pluginId: ""
     property var newMacs: []
+    property var labels: ({})        // MAC → etiqueta puesta desde el menú
+    property var lastIPs: ({})       // MAC → última IP vista
+    property var traceResults: ({})  // ip → texto, "…" en curso
+    property var wakeResults: ({})   // MAC → true enviado, false falló
+    property string broadcast: ""
+    property int interval: 30000
 
     signal newDevices(var devices)
 
@@ -89,6 +97,7 @@ QtObject {
         if (JSON.stringify(list) !== JSON.stringify(devices))
             devices = list;
         _trackNew(list);
+        _rememberIPs(list);
         _finish();
     }
 
@@ -105,6 +114,52 @@ QtObject {
         if (fresh.length > 0) {
             newMacs = newMacs.concat(fresh);
             newDevices(list.filter(d => fresh.indexOf(d.mac.toUpperCase()) >= 0));
+        }
+    }
+
+    // ── Etiquetas y direcciones guardadas ───────────────────────────
+    function _load() {
+        if (!pluginService || !pluginId) return;
+        const savedLabels = pluginService.loadPluginState(pluginId, "labels", {});
+        const savedIPs = pluginService.loadPluginState(pluginId, "lastIPs", {});
+        if (JSON.stringify(savedLabels) !== JSON.stringify(labels))
+            labels = savedLabels;
+        if (JSON.stringify(savedIPs) !== JSON.stringify(lastIPs))
+            lastIPs = savedIPs;
+    }
+
+    function setLabel(mac, label) {
+        const next = Object.assign({}, labels);
+        const key = Helpers.normalizeMac(mac);
+        if (label.trim())
+            next[key] = label.trim();
+        else
+            delete next[key];
+        labels = next;
+        if (pluginService)
+            pluginService.savePluginState(pluginId, "labels", next);
+    }
+
+    function _rememberIPs(list) {
+        const next = Object.assign({}, lastIPs);
+        for (const device of list)
+            next[Helpers.normalizeMac(device.mac)] = device.ip;
+        if (JSON.stringify(next) === JSON.stringify(lastIPs)) return;
+        lastIPs = next;
+        if (pluginService)
+            pluginService.savePluginState(pluginId, "lastIPs", next);
+    }
+
+    onPluginServiceChanged: _load()
+    onPluginIdChanged: _load()
+
+    // Otra barra puede haber cambiado una etiqueta
+    property var stateWatcher: Connections {
+        target: root.pluginService
+        ignoreUnknownSignals: true
+        function onPluginStateChanged(id) {
+            if (id === root.pluginId)
+                root._load();
         }
     }
 
@@ -128,6 +183,28 @@ QtObject {
         pingResults = Object.assign({}, pingResults, { [ip]: value });
     }
 
+    function trace(ip) {
+        const script = 'PATH="$PATH:/usr/sbin:/sbin"; if command -v traceroute >/dev/null; '
+            + 'then exec traceroute -n -q 1 -w 1 -m 15 "$1"; else exec tracepath -n -m 15 "$1"; fi';
+        _setTrace(ip, "…");
+        Proc.runCommand(null, ["sh", "-c", script, "trace", ip], (stdout, exitCode) => {
+            root._setTrace(ip, stdout.trim() || "traceroute / tracepath: " + exitCode);
+        }, 50, 40000);
+    }
+
+    function _setTrace(ip, value) {
+        traceResults = Object.assign({}, traceResults, { [ip]: value });
+    }
+
+    function wake(mac) {
+        const key = Helpers.normalizeMac(mac);
+        if (!Helpers.isValidMac(key)) return;
+        const script = decodeURIComponent(Qt.resolvedUrl("../../tools/wol.py").toString().replace(/^file:\/\//, ""));
+        Proc.runCommand(null, ["python3", script, key, "255.255.255.255", broadcast], (stdout, exitCode) => {
+            root.wakeResults = Object.assign({}, root.wakeResults, { [key]: exitCode === 0 });
+        });
+    }
+
     onInterfaceNameChanged: {
         if (scanning) {
             _rescan = true;
@@ -140,7 +217,7 @@ QtObject {
     onActiveChanged: scanDevices()
 
     property var timer: Timer {
-        interval: 30000
+        interval: root.interval
         running: root.active
         repeat: true
         onTriggered: root.scanDevices()

@@ -30,6 +30,7 @@ QtObject {
     property string lanInterface: ""
     property string localIP: ""
     property string gateway: ""
+    property string broadcast: ""
 
     // "on": el tráfico sale por la VPN · "split": hay túnel pero no lo usa · "off"
     readonly property string vpnState: (_routedTunnel || DMSNetworkService.vpnConnected) ? "on" : (_idleTunnel ? "split" : "off")
@@ -59,6 +60,7 @@ QtObject {
             root.lanInterface = state.lanInterface;
             root.gateway = state.gateway;
             root.localIP = state.localIP;
+            root.broadcast = state.broadcast;
             root.ready = true;
             root.sampled();
         });

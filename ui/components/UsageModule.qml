@@ -15,6 +15,7 @@ import qs.Widgets
 import qs.DCommon.Widgets
 
 import "../../utils/Helpers.js" as Helpers
+import "../../utils"
 
 ModuleCard {
     id: root
@@ -26,18 +27,18 @@ ModuleCard {
     readonly property real ratio: limitGB > 0 ? used / (limitGB * 1024 * 1024 * 1024) : 0
 
     iconName: "data_usage"
-    title: I18n.trFor("dsrnetworkAnalyzer", "Data usage")
+    title: Tr.tr("Data usage")
     trailingText: limitGB > 0 ? Math.round(ratio * 100) + "%" : ""
 
     StyledText {
         width: parent.width
-        text: I18n.trFor("dsrnetworkAnalyzer", "Today") + ":  ↓ " + Helpers.formatBytes(root.usage.rx) + "   ↑ " + Helpers.formatBytes(root.usage.tx)
+        text: Tr.tr("Today") + ":  ↓ " + Helpers.formatBytes(root.usage.rx) + "   ↑ " + Helpers.formatBytes(root.usage.tx)
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.surfaceVariantText
     }
     StyledText {
         width: parent.width
-        text: I18n.trFor("dsrnetworkAnalyzer", "This month") + ":  " + Helpers.formatBytes(root.used) + (root.limitGB > 0 ? " / " + root.limitGB + " GB" : "")
+        text: Tr.tr("This month") + ":  " + Helpers.formatBytes(root.used) + (root.limitGB > 0 ? " / " + root.limitGB + " GB" : "")
         font.pixelSize: Theme.fontSizeMedium
         color: Theme.surfaceText
     }
@@ -57,7 +58,7 @@ ModuleCard {
     }
     StyledText {
         width: parent.width
-        text: I18n.trFor("dsrnetworkAnalyzer", "Only this computer, while the shell runs. Includes local network traffic.")
+        text: Tr.tr("Only this computer, while the shell runs. Includes local network traffic.")
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.surfaceVariantText
     }

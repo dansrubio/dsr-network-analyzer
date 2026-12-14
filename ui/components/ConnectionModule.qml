@@ -17,6 +17,7 @@ import qs.Common
 import qs.Widgets
 import qs.DCommon.Widgets
 import qs.Services
+import "../../utils"
 
 ModuleCard {
     id: root
@@ -29,7 +30,7 @@ ModuleCard {
     readonly property string vpnDetail: connection ? (connection.vpnName || connection.vpnInterface) : ""
 
     iconName: vpnState === "on" ? "vpn_lock" : "lan"
-    title: I18n.trFor("dsrnetworkAnalyzer", "Connection")
+    title: Tr.tr("Connection")
 
     Row {
         spacing: Theme.spacingS
@@ -44,9 +45,9 @@ ModuleCard {
         StyledText {
             text: {
                 const states = {
-                    on: I18n.trFor("dsrnetworkAnalyzer", "VPN active"),
-                    split: I18n.trFor("dsrnetworkAnalyzer", "VPN up, internet goes outside it"),
-                    off: I18n.trFor("dsrnetworkAnalyzer", "No VPN detected")
+                    on: Tr.tr("VPN active"),
+                    split: Tr.tr("VPN up, internet goes outside it"),
+                    off: Tr.tr("No VPN detected")
                 };
                 return states[root.vpnState] + (root.vpnDetail ? " · " + root.vpnDetail : "");
             }
@@ -71,7 +72,7 @@ ModuleCard {
                 variant: on ? "filled" : "tonal"
                 enabled: !DMSNetworkService.vpnIsBusy
                 iconName: on ? "link_off" : "vpn_key"
-                text: (on ? I18n.trFor("dsrnetworkAnalyzer", "Disconnect %1") : I18n.trFor("dsrnetworkAnalyzer", "Connect %1")).arg(modelData.name)
+                text: (on ? Tr.tr("Disconnect %1") : Tr.tr("Connect %1")).arg(modelData.name)
                 onClicked: on ? DMSNetworkService.disconnectVpn(modelData.uuid) : DMSNetworkService.connectVpn(modelData.uuid)
             }
         }
@@ -79,14 +80,14 @@ ModuleCard {
     StyledText {
         width: parent.width
         visible: !DMSNetworkService.vpnAvailable || DMSNetworkService.vpnProfiles.length === 0
-        text: I18n.trFor("dsrnetworkAnalyzer", "To connect from here, add the VPN to NetworkManager.")
+        text: Tr.tr("To connect from here, add the VPN to NetworkManager.")
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.surfaceVariantText
     }
 
     InfoRow {
         width: parent.width
-        label: I18n.trFor("dsrnetworkAnalyzer", "Local IP")
+        label: Tr.tr("Local IP")
         value: root.connection ? root.connection.localIP : ""
         copyable: true
         onCopyRequested: text => root.handler.copy(text)
@@ -94,7 +95,7 @@ ModuleCard {
     InfoRow {
         width: parent.width
         visible: root.geo !== null && root.geo.lookupEnabled
-        label: I18n.trFor("dsrnetworkAnalyzer", "Public IP")
+        label: Tr.tr("Public IP")
         value: root.geo && root.geo.publicInfo ? root.geo.publicInfo.ip : ""
         copyable: true
         onCopyRequested: text => root.handler.copy(text)
@@ -102,7 +103,7 @@ ModuleCard {
     InfoRow {
         width: parent.width
         visible: value !== ""
-        label: I18n.trFor("dsrnetworkAnalyzer", "Provider")
+        label: Tr.tr("Provider")
         value: root.geo && root.geo.publicInfo ? root.geo.publicInfo.isp : ""
     }
 }

@@ -2,7 +2,8 @@
  * File: InternetStatusService.qml
  *
  * Description:
- * Tells apart router, Internet and DNS failures.
+ * Tells apart router, Internet and DNS failures. Checks more often while
+ * something is failing, to time outages better.
  *
  * Dependencies:
  * - ping, getent
@@ -19,15 +20,19 @@ QtObject {
     property bool active: false
     property string gateway: ""
     property string state: ""        // "" (comprobando) | "ok" | "dns" | "router" | "internet"
+    property int interval: 30000
     property int _round: 0
+    signal checked(string state)
 
     function check() {
         const round = ++_round;
         const results = {};
         const done = (key, ok) => {
             results[key] = ok;
-            if (round === root._round && Object.keys(results).length === 3)
+            if (round === root._round && Object.keys(results).length === 3) {
                 root.state = Helpers.internetState(results.router, results.internet, results.dns);
+                root.checked(root.state);
+            }
         };
         if (gateway)
             Proc.runCommand(null, Helpers.pingCommand(gateway), (out, code) => done("router", code === 0));
@@ -40,7 +45,7 @@ QtObject {
     onGatewayChanged: if (active) check()
 
     property var timer: Timer {
-        interval: 30000
+        interval: root.state === "" || root.state === "ok" ? root.interval : 10000
         running: root.active
         repeat: true
         triggeredOnStart: true
