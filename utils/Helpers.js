@@ -59,6 +59,8 @@ var DEFAULTS = {
     alertVpn: true,
     alertInterface: true,
     alertLatency: 0,
+    alertIpChange: true,
+    alertProcessMB: 0,    // MB/s por programa, 0 = desactivado
     latencySamples: 3,
     processCount: 5,
     sshUser: "",
@@ -384,6 +386,7 @@ function normalizeTargets(servers, defaultInterval) {
             family: parsed.family,
             interval: server.interval > 0 ? server.interval : defaultInterval,
             timeout: server.timeout > 0 ? server.timeout : 2,
+            alertMs: server.alertMs > 0 ? server.alertMs : 0,
             valid: parsed.ok,
             error: parsed.error
         };

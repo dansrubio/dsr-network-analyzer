@@ -6,7 +6,7 @@
  *
  * API:
  * - target: the one being edited, or null for a new one
- * - submit: function(input, name, interval, timeout) → "" or error code
+ * - submit: function(input, name, interval, timeout, alertMs) → "" or error code
  * - closed
  *
  * Dependencies:
@@ -20,6 +20,7 @@ import qs.DCommon.Widgets
 
 import "../../utils"
 import "../../utils/Helpers.js" as Helpers
+import "../../utils/AlertLog.js" as AlertLog
 
 Column {
     id: root
@@ -28,6 +29,7 @@ Column {
     property var submit: null
     property int interval: target ? target.interval : 10
     property int timeout: target ? target.timeout : 2
+    property int alertMs: target ? target.alertMs : 0
     property string error: ""
     signal closed
 
@@ -49,7 +51,7 @@ Column {
     }
 
     function accept() {
-        error = submit(address.text, label.text, interval, timeout);
+        error = submit(address.text, label.text, interval, timeout, alertMs);
         if (error === "")
             closed();
     }
@@ -95,6 +97,12 @@ Column {
             iconName: "hourglass_empty"
             text: Tr.tr("Timeout %1 s").arg(root.timeout)
             onClicked: root.timeout = root.next(Helpers.PING_TIMEOUTS, root.timeout)
+        }
+        DButton {
+            variant: "tonal"
+            iconName: "notifications"
+            text: root.alertMs > 0 ? Tr.tr("Alert above %1 ms").arg(root.alertMs) : Tr.tr("Alert: global threshold")
+            onClicked: root.alertMs = root.next(AlertLog.LATENCY_LIMITS, root.alertMs)
         }
         DButton {
             variant: "filled"

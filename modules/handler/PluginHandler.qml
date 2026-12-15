@@ -29,12 +29,16 @@ QtObject {
     property string pluginId: ""
     property bool desktop: true
 
+    // Cada aviso enviado; AlertService lo guarda en el historial
+    signal notified(string title, string body)
+
     function copy(text, message) {
         Quickshell.execDetached([Proc.dmsBin, "cl", "copy", text]);
         ToastService.showInfo(message || Tr.tr("Copied: %1").arg(text));
     }
 
     function notify(title, body) {
+        notified(title, body);
         if (desktop)
             Quickshell.execDetached([Proc.dmsBin, "notify", "-a", "DSR Network Analyzer", "-i", "network-wired", title, body]);
         else

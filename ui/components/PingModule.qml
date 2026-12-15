@@ -84,9 +84,9 @@ ModuleCard {
         visible: active
         sourceComponent: PingTargetForm {
             target: root.editing >= 0 ? root.ping.targets[root.editing] : null
-            submit: (input, name, interval, timeout) => root.editing >= 0
-                ? root.ping.updateTarget(root.editing, input, name, interval, timeout)
-                : root.ping.addTarget(input, name, interval, timeout)
+            submit: (input, name, interval, timeout, alertMs) => root.editing >= 0
+                ? root.ping.updateTarget(root.editing, input, name, interval, timeout, alertMs)
+                : root.ping.addTarget(input, name, interval, timeout, alertMs)
             onClosed: {
                 root.adding = false;
                 root.editing = -1;

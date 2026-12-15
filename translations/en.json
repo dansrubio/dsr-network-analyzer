@@ -234,5 +234,15 @@
   "error": "error",
   "Running…": "Running…",
   "Run": "Run",
-  "No result": "No result"
+  "No result": "No result",
+  "Alert history": "Alert history",
+  "Every alert that was sent, newest first.": "Every alert that was sent, newest first.",
+  "No alerts yet": "No alerts yet",
+  "Clear history": "Clear history",
+  "Public IP changed": "Public IP changed",
+  "High bandwidth use": "High bandwidth use",
+  "Alert above %1 ms": "Alert above %1 ms",
+  "Alert: global threshold": "Alert: global threshold",
+  "Alert when the public IP changes": "Alert when the public IP changes",
+  "Alert when a program uses more than (0 = off)": "Alert when a program uses more than (0 = off)"
 }

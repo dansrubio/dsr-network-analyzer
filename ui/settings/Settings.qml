@@ -269,6 +269,21 @@ PluginSettings {
     }
 
     ToggleSetting {
+        settingKey: "alertIpChange"
+        label: Tr.tr("Alert when the public IP changes")
+        defaultValue: Helpers.DEFAULTS.alertIpChange
+    }
+
+    SliderSetting {
+        settingKey: "alertProcessMB"
+        label: Tr.tr("Alert when a program uses more than (0 = off)")
+        defaultValue: Helpers.DEFAULTS.alertProcessMB
+        minimum: 0
+        maximum: 100
+        unit: "MB/s"
+    }
+
+    ToggleSetting {
         settingKey: "alertNewDevices"
         label: Tr.tr("Alert on new devices")
         defaultValue: Helpers.DEFAULTS.alertNewDevices

@@ -88,7 +88,8 @@ PluginComponent {
         sizeMB: parseInt(root.config.testSize, 10)
     }
     property var pingService: PingService {
-        active: root.loaded && (root.uses("ping") || root.config.barPing || root.config.alertLatency > 0)
+        active: root.loaded && (root.uses("ping") || root.config.barPing || root.config.alertLatency > 0
+            || root.config.pingServers.some(server => server.alertMs > 0))
         interval: root.config.pingInterval * 1000
         servers: root.config.pingServers
         pluginService: root.pluginService
@@ -124,7 +125,11 @@ PluginComponent {
         connection: root.connectionService
         ping: root.pingService
         outageLog: root.outageLog
+        geo: root.geoService
+        processes: root.processService
         handler: root.handler
+        pluginService: root.pluginService
+        pluginId: root.pluginId
         config: root.config
     }
     property var diagnosticsService: DiagnosticsService {
@@ -175,6 +180,7 @@ PluginComponent {
             outageLog: root.outageLog
             processService: root.processService
             diagnosticsService: root.diagnosticsService
+            alertService: root.alertService
             usage: root.speedService.usage
             config: root.config
             onLayoutEdited: layout => root.pluginService.savePluginData(root.pluginId, "layout", layout)

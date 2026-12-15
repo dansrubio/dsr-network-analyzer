@@ -24,6 +24,8 @@ TestCase {
     QtObject { id: outages; property var outages: [] }
     QtObject { id: processes; property int watchers: 0; property var processes: []; property bool ready: false; property bool failed: false }
 
+    QtObject { id: alertStub; property var history: [{ time: 1, title: "High latency", body: "A > 50 ms" }]; function clearHistory() {} }
+
     DiagnosticsService {
         id: diag
         runner: (command, callback) => Qt.callLater(callback, "", 0)
@@ -54,6 +56,7 @@ TestCase {
             outageLog: outages
             processService: processes
             diagnosticsService: diag
+            alertService: alertStub
             speed: ({ rx: 2400000, tx: 180000 })
             history: [{ rx: 10, tx: 5 }, { rx: 90000, tx: 2000 }, { rx: 20000, tx: 800 }]
             config: Helpers.readConfig(test.layout ? { layout: test.layout } : {})

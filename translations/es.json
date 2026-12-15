@@ -234,5 +234,15 @@
   "error": "error",
   "Running…": "Ejecutando…",
   "Run": "Ejecutar",
-  "No result": "Sin resultado"
+  "No result": "Sin resultado",
+  "Alert history": "Historial de alertas",
+  "Every alert that was sent, newest first.": "Cada alerta enviada, la más reciente primero.",
+  "No alerts yet": "Aún no hay alertas",
+  "Clear history": "Borrar historial",
+  "Public IP changed": "La IP pública cambió",
+  "High bandwidth use": "Uso alto de ancho de banda",
+  "Alert above %1 ms": "Alerta sobre %1 ms",
+  "Alert: global threshold": "Alerta: umbral global",
+  "Alert when the public IP changes": "Avisar si cambia la IP pública",
+  "Alert when a program uses more than (0 = off)": "Avisar si un programa usa más de (0 = desactivado)"
 }

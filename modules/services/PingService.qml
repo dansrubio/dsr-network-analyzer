@@ -9,7 +9,7 @@
  * - targets: normalized list [{ name, host, family, interval, timeout, valid, error }]
  * - results: host → { status: "pending" | "online" | "offline", last: ms | -1,
  *            history: [ms | null], error: "" | "timeout" | "dns" | "unreachable" | "tool" }
- * - addTarget(input, name, interval, timeout), updateTarget(index, …),
+ * - addTarget(input, name, interval, timeout, alertMs), updateTarget(index, …),
  *   removeTarget(index): return "" or "empty" | "scheme" | "invalid" | "duplicate" | "save"
  *
  * Dependencies:
@@ -82,13 +82,14 @@ QtObject {
     }
 
     // ── Edición de la lista ─────────────────────────────────────────
-    function _entry(input, name, interval, timeout, skipIndex) {
+    function _entry(input, name, interval, timeout, alertMs, skipIndex) {
         const parsed = Helpers.parseTarget(input, name);
         if (!parsed.ok) return { error: parsed.error };
         if (targets.some((t, i) => i !== skipIndex && t.host === parsed.host)) return { error: "duplicate" };
         const value = { name: parsed.name, host: parsed.host };
         if (interval > 0) value.interval = interval;
         if (timeout > 0) value.timeout = timeout;
+        if (alertMs > 0) value.alertMs = alertMs;
         return { error: "", value: value };
     }
 
@@ -98,13 +99,13 @@ QtObject {
         return "";
     }
 
-    function addTarget(input, name, interval, timeout) {
-        const entry = _entry(input, name, interval, timeout, -1);
+    function addTarget(input, name, interval, timeout, alertMs) {
+        const entry = _entry(input, name, interval, timeout, alertMs, -1);
         return entry.error || _save(servers.concat([entry.value]));
     }
 
-    function updateTarget(index, input, name, interval, timeout) {
-        const entry = _entry(input, name, interval, timeout, index);
+    function updateTarget(index, input, name, interval, timeout, alertMs) {
+        const entry = _entry(input, name, interval, timeout, alertMs, index);
         if (entry.error) return entry.error;
         const list = servers.slice();
         list[index] = entry.value;
