@@ -70,5 +70,5 @@ Cuenta sockets, no bytes: Linux no da contadores UDP por programa sin root.
 ## Roadmap
 Estas peticiones **no están hechas** todavía y quedan como incrementos:
 captura PCAP; mapa de red;
-escaneo pasivo y adaptativo; `SystemProvider`; exportación a archivo; pestaña Ajustes dentro
+escaneo pasivo; `SystemProvider`; exportación a archivo; pestaña Ajustes dentro
 del popout (hoy los ajustes siguen en la pantalla de ajustes de la shell).

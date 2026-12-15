@@ -54,6 +54,7 @@ var DEFAULTS = {
     alertNewDevices: true,
     deviceNames: [],
     scanInterval: 30,
+    adaptiveScan: true,
     checkInterval: 30,
     notifyStyle: "desktop",
     alertConnection: true,

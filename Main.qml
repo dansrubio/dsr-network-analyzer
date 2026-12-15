@@ -102,6 +102,7 @@ PluginComponent {
     property var deviceService: DeviceScannerService {
         active: root.loaded && root.uses("devices")
         interval: root.config.scanInterval * 1000
+        adaptive: root.config.adaptiveScan
         broadcast: root.connectionService.broadcast
         interfaceName: root.connectionService.lanInterface
         gateway: root.connectionService.gateway

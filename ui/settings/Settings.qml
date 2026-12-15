@@ -311,6 +311,13 @@ PluginSettings {
         unit: "s"
     }
 
+    ToggleSetting {
+        settingKey: "adaptiveScan"
+        label: Tr.tr("Scan less often when nothing changes")
+        description: Tr.tr("Waits up to 4 times longer between scans while the devices stay the same")
+        defaultValue: Helpers.DEFAULTS.adaptiveScan
+    }
+
     StringSetting {
         settingKey: "sshUser"
         label: Tr.tr("SSH user")

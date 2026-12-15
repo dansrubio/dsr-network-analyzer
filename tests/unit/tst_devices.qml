@@ -59,4 +59,20 @@ TestCase {
         s._resolveNames(dev);
         compare(lookups(), 2);
     }
+
+    function test_adaptiveBackoff() {
+        const s = createTemporaryObject(factory, test);
+        const dev = [{ ip: "192.168.1.5", mac: "AA:BB:CC:00:00:01" }];
+        s._publish(dev);
+        compare(s.backoff, 1);
+        for (let i = 0; i < 3; i++) s._publish(dev);
+        compare(s.backoff, 2);
+        for (let i = 0; i < 20; i++) s._publish(dev);
+        compare(s.backoff, 4);
+        s._publish([]);   // un cambio vuelve al ritmo normal
+        compare(s.backoff, 1);
+        s.adaptive = false;
+        for (let i = 0; i < 9; i++) s._publish([]);
+        compare(s.backoff, 1);
+    }
 }

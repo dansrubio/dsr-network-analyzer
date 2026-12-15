@@ -9,6 +9,7 @@
  * - Scan the local network using `arp-scan --localnet`.
  * - Without permissions, fall back to the neighbor table and say why.
  * - Detect devices never seen before.
+ * - Back off the scan interval (up to 4x) while nothing changes, if adaptive.
  * - Resolve host names with `getent hosts`, cached with a TTL.
  * - Attach IPv6 addresses from `ip -6 neigh` to each device by MAC.
  * - Ping or trace a single device on demand, and wake it (Wake-on-LAN).
@@ -47,6 +48,9 @@ QtObject {
     property var wakeResults: ({})   // MAC → true enviado, false falló
     property string broadcast: ""
     property int interval: 30000
+    property bool adaptive: true
+    property int unchanged: 0        // escaneos seguidos sin cambios
+    readonly property real backoff: adaptive ? Math.min(4, 1 + Math.floor(unchanged / 3)) : 1
     property int dnsTtlMs: 600000
     property var _dnsCache: ({})     // ip → { name, at }
     property var runner: (id, command, callback, debounce, timeout) => Proc.runCommand(id, command, callback, debounce, timeout)
@@ -116,8 +120,12 @@ QtObject {
 
     function _publish(list) {
         // Solo reasigna si cambió, para no redibujar la lista abierta
-        if (JSON.stringify(list) !== JSON.stringify(devices))
+        if (JSON.stringify(list) !== JSON.stringify(devices)) {
             devices = list;
+            unchanged = 0;
+        } else {
+            unchanged++;
+        }
         _trackNew(list);
         _rememberIPs(list);
         _finish();
@@ -188,6 +196,7 @@ QtObject {
     function _finish() {
         scanning = false;
         if (_rescan) {
+            unchanged = 0;
             _rescan = false;
             devices = [];
             scanDevices();
@@ -239,7 +248,7 @@ QtObject {
     onActiveChanged: scanDevices()
 
     property var timer: Timer {
-        interval: root.interval
+        interval: root.interval * root.backoff
         running: root.active
         repeat: true
         onTriggered: root.scanDevices()

@@ -57,6 +57,8 @@ Si no hay `layout` válido, se construye con `LayoutModel.migrate`:
   (Ajustes) vuelve a generar el layout.
 - El layout se guarda en cuanto el usuario cambia algo; hasta entonces se recalcula en cada carga.
 
+`adaptiveScan` (booleano, `true`): alarga hasta 4 veces `scanInterval` mientras la lista no cambia.
+
 ## Speed test
 
 `testEveryHours` (texto `"0"`, `"1"`, `"6"` o `"24"`; `"0"` = desactivado). El historial va en el

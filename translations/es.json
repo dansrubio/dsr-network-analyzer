@@ -262,5 +262,7 @@
   "Listening ports, UDP/QUIC and connections by protocol.": "Puertos en escucha, UDP/QUIC y conexiones por protocolo.",
   "This computer only": "Solo este equipo",
   "Whole network": "Toda la red",
-  "Your own programs. Counts sockets, not bytes: UDP and QUIC traffic cannot be measured without root.": "Tus propios programas. Cuenta sockets, no bytes: el tráfico UDP y QUIC no se puede medir sin root."
+  "Your own programs. Counts sockets, not bytes: UDP and QUIC traffic cannot be measured without root.": "Tus propios programas. Cuenta sockets, no bytes: el tráfico UDP y QUIC no se puede medir sin root.",
+  "Scan less often when nothing changes": "Escanear menos si no hay cambios",
+  "Waits up to 4 times longer between scans while the devices stay the same": "Espera hasta 4 veces más entre escaneos mientras los dispositivos no cambian"
 }
