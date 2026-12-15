@@ -57,6 +57,12 @@ Si no hay `layout` válido, se construye con `LayoutModel.migrate`:
   (Ajustes) vuelve a generar el layout.
 - El layout se guarda en cuanto el usuario cambia algo; hasta entonces se recalcula en cada carga.
 
+## Speed test
+
+`testEveryHours` (texto `"0"`, `"1"`, `"6"` o `"24"`; `"0"` = desactivado). El historial va en el
+estado del plugin: `speedHistory`, hasta 200 `{ time, down, up, source }` (bytes/s;
+`source` = `manual` o `scheduled`), la más reciente primero.
+
 ## Alertas
 
 `alertIpChange` (bool, por defecto `true`) y `alertProcessMB` (número, MB/s, `0` = desactivado).

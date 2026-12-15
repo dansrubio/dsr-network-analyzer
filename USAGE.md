@@ -34,6 +34,14 @@ Escribe el destino y pulsa Ejecutar. Port check acepta `host:puerto`, `host puer
 (`https` usa 443, `http` 80). Usan `traceroute`/`tracepath`, `getent` y `nc` (o `/dev/tcp` de bash).
 Con `nc` no se distingue "rechazado" de "sin respuesta".
 
+## Speed test programado y exportación
+- Ajustes → "Speed test programado". Cada prueba gasta unos 15 MB (según el tamaño elegido);
+  corre solo con la shell abierta y, tras reiniciar, respeta la hora de la última prueba guardada.
+  Las que fallan no se guardan. Se conservan las últimas 200.
+- El módulo Speed test muestra la gráfica, la tendencia y copia el historial como CSV o JSON.
+- Ping y Consumo tienen "Copiar CSV". Todo va al portapapeles (como el registro de caídas);
+  las velocidades del CSV van en Mbit/s y el consumo en bytes.
+
 ## Alertas
 - Umbral de latencia por destino: en el formulario del Ping, botón "Alerta" (global, 50, 100,
   200 o 500 ms). Sin valor propio se usa el global de los ajustes.
@@ -53,6 +61,6 @@ Con `nc` no se distingue "rechazado" de "sin respuesta".
 Estas peticiones **no están hechas** todavía y quedan como incrementos:
 captura PCAP; escaneo de
 vecinos IPv6; UDP/QUIC y puertos en escucha;
-mapa de red; speed test programado; exportación CSV/JSON de velocidad, latencia y consumo;
+mapa de red; 
 escaneo pasivo y adaptativo, caché de DNS inverso; `SystemProvider`; pestaña Ajustes dentro
 del popout (hoy los ajustes siguen en la pantalla de ajustes de la shell).

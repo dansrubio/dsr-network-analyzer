@@ -36,6 +36,7 @@ var DEFAULTS = {
     monthlyLimit: 0,
     resetDay: 1,
     testSize: "10",
+    testEveryHours: "0",    // 0 = sin pruebas programadas
     barStyle: "stacked",
     barIcon: true,
     barPing: false,

@@ -91,6 +91,19 @@ PluginSettings {
         defaultValue: Helpers.DEFAULTS.testSize
     }
 
+    SelectionSetting {
+        settingKey: "testEveryHours"
+        label: Tr.tr("Scheduled speed test")
+        description: Tr.tr("Each test uses data from your plan")
+        options: [
+            { label: Tr.tr("Off"), value: "0" },
+            { label: Tr.tr("Every hour"), value: "1" },
+            { label: Tr.tr("Every 6 hours"), value: "6" },
+            { label: Tr.tr("Daily"), value: "24" }
+        ]
+        defaultValue: Helpers.DEFAULTS.testEveryHours
+    }
+
     StyledText {
         text: Tr.tr("Bar")
         font.pixelSize: Theme.fontSizeLarge

@@ -244,5 +244,18 @@
   "Alert above %1 ms": "Alert above %1 ms",
   "Alert: global threshold": "Alert: global threshold",
   "Alert when the public IP changes": "Alert when the public IP changes",
-  "Alert when a program uses more than (0 = off)": "Alert when a program uses more than (0 = off)"
+  "Alert when a program uses more than (0 = off)": "Alert when a program uses more than (0 = off)",
+  "Scheduled speed test": "Scheduled speed test",
+  "Each test uses data from your plan": "Each test uses data from your plan",
+  "Off": "Off",
+  "Every hour": "Every hour",
+  "Every 6 hours": "Every 6 hours",
+  "Daily": "Daily",
+  "Trend vs last %1 tests": "Trend vs last %1 tests",
+  "download": "download",
+  "upload": "upload",
+  "History copied": "History copied",
+  "Latency copied": "Latency copied",
+  "Consumption copied": "Consumption copied",
+  "Copy CSV": "Copy CSV"
 }

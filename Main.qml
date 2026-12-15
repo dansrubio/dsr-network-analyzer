@@ -24,7 +24,7 @@
  * - modules/services/AlertService.qml
  * - modules/services/ProcessService.qml, DiagnosticsService.qml
  * - modules/handler/PluginHandler.qml
- * - utils/Helpers.js, utils/LayoutModel.js, utils/Tr.qml
+ * - utils/Helpers.js, utils/LayoutModel.js, utils/DataExport.js, utils/Tr.qml
  * - ui/popups/NetworkPopup.qml
  * - ui/widgets/NetworkWidget.qml
  */
@@ -86,6 +86,10 @@ PluginComponent {
     }
     property var speedTestService: SpeedTestService {
         sizeMB: parseInt(root.config.testSize, 10)
+        scheduleHours: parseInt(root.config.testEveryHours, 10)
+        pluginService: root.pluginService
+        pluginId: root.pluginId
+        canRun: () => root.handler.claim("speedtest")
     }
     property var pingService: PingService {
         active: root.loaded && (root.uses("ping") || root.config.barPing || root.config.alertLatency > 0

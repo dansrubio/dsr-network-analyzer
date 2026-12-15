@@ -20,7 +20,7 @@ TestCase {
     QtObject { id: geo; property bool lookupEnabled: false; property var publicInfo: null; property bool failed: false; property bool throughVpn: false; property string realSource: "unknown"; property string realPlace: "" }
     QtObject { id: scanner; property var devices: []; property var lastIPs: ({}); property var labels: ({}); property var newMacs: []; property var pingResults: ({}); property var traceResults: ({}); property var wakeResults: ({}); property string error: ""; property bool scanning: false; property string gateway: "" }
     QtObject { id: internet; property string state: "ok" }
-    QtObject { id: tester; property bool running: false; property bool failed: false; property real download: -1; property real upload: -1; property int totalMB: 15 }
+    QtObject { id: tester; property bool running: false; property bool failed: false; property real download: -1; property real upload: -1; property int totalMB: 15; property var history: [{ time: 2, down: 2e6, up: 1e6, source: "manual" }, { time: 1, down: 1e6, up: 1e6, source: "manual" }]; function clearHistory() {} }
     QtObject { id: outages; property var outages: [] }
     QtObject { id: processes; property int watchers: 0; property var processes: []; property bool ready: false; property bool failed: false }
 

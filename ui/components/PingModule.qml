@@ -9,7 +9,7 @@
  *
  * Dependencies:
  * - ui/components/ModuleCard.qml, PingTargetRow.qml, PingTargetForm.qml
- * - utils/Tr.qml
+ * - utils/DataExport.js, utils/Tr.qml
  */
 
 import QtQuick
@@ -18,11 +18,13 @@ import qs.Widgets
 import qs.DCommon.Widgets
 
 import "../../utils"
+import "../../utils/DataExport.js" as DataExport
 
 ModuleCard {
     id: root
 
     property var ping: null
+    property var handler: null
     property int editing: -1           // índice en edición; -1 = ninguno
     property bool adding: false
 
@@ -75,6 +77,14 @@ ModuleCard {
         iconName: "add"
         text: Tr.tr("Add target")
         onClicked: root.adding = true
+    }
+
+    DButton {
+        visible: root.ping !== null && root.ping.targets.length > 0 && !root.adding && root.editing < 0
+        variant: "tonal"
+        iconName: "content_copy"
+        text: Tr.tr("Copy CSV")
+        onClicked: root.handler.copy(DataExport.latencyCsv(root.ping.targets, root.ping.results), Tr.tr("Latency copied"))
     }
 
     // El formulario se crea al abrirlo, así cada vez parte de los datos actuales

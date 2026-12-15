@@ -47,8 +47,8 @@ QtObject {
     property Component hotspot: Component { HotspotModule {} }
     property Component connection: Component { ConnectionModule { connection: root.popup.connectionService; geo: root.popup.geoService; handler: root.handler } }
     property Component location: Component { LocationModule { geo: root.popup.geoService } }
-    property Component ping: Component { PingModule { ping: root.popup.pingService } }
-    property Component speedTest: Component { SpeedTestModule { tester: root.popup.speedTestService } }
+    property Component ping: Component { PingModule { ping: root.popup.pingService; handler: root.handler } }
+    property Component speedTest: Component { SpeedTestModule { tester: root.popup.speedTestService; handler: root.handler } }
     property Component devices: Component {
         DevicesModule {
             scanner: root.popup.deviceService
@@ -58,7 +58,7 @@ QtObject {
         }
     }
     property Component usage: Component { UsageModule { usage: root.popup.usage; limitGB: root.popup.config.monthlyLimit } }
-    property Component consumption: Component { ConsumptionModule { usage: root.popup.usage } }
+    property Component consumption: Component { ConsumptionModule { usage: root.popup.usage; handler: root.handler } }
     property Component processes: Component { ProcessesModule { service: root.popup.processService } }
     property Component trace: Component { DiagToolModule { kind: "trace"; title: Tr.tr("Traceroute"); iconName: "route"; service: root.popup.diagnosticsService } }
     property Component dns: Component { DiagToolModule { kind: "dns"; title: Tr.tr("DNS lookup"); iconName: "dns"; service: root.popup.diagnosticsService } }
