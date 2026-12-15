@@ -51,13 +51,13 @@ QtObject {
     }
 
     function _checkLatency() {
-        for (const server of ping.servers) {
-            const host = (server.host || "").trim();
+        for (const server of ping.targets) {
+            const host = server.host;
             const result = ping.results[host];
             if (!result) continue;
             if (Helpers.sustainedAbove(result.history, config.alertLatency, config.latencySamples)) {
                 if (!_slow[host] && handler.claim("latency " + host))
-                    handler.notify(Tr.tr("High latency"), (server.name || host) + " > " + config.alertLatency + " ms");
+                    handler.notify(Tr.tr("High latency"), server.name + " > " + config.alertLatency + " ms");
                 _slow[host] = true;
             } else if (result.last >= 0 && result.last <= config.alertLatency) {
                 _slow[host] = false;

@@ -41,7 +41,13 @@ var DEFAULTS = {
     barPing: false,
     refreshInterval: 3,
     pingInterval: 10,
-    pingServers: [{ name: "Cloudflare", host: "1.1.1.1" }],
+    pingServers: [
+        { name: "Cloudflare DNS", host: "1.1.1.1" },
+        { name: "Google DNS", host: "8.8.8.8" },
+        { name: "Google", host: "google.com" },
+        { name: "Cloudflare", host: "cloudflare.com" }
+    ],
+    layout: null,    // null = se deriva de los ajustes v1 (ver LayoutModel.js)
     publicLookup: true,
     realLocation: "",
     alertNewDevices: true,
@@ -180,30 +186,11 @@ function parsePing(text) {
     return match ? parseFloat(match[1]) : -1;
 }
 
-// ── Módulos ──────────────────────────────────────────────────────
-var MODULES = {
-    internet: { setting: "showInternet", label: "Internet status" },
-    speed: { setting: "showSpeed", label: "Network Speed" },
-    history: { setting: "showHistory", label: "History" },
-    usage: { setting: "showUsage", label: "Data usage" },
-    speedtest: { setting: "showSpeedTest", label: "Speed test" },
-    consumption: { setting: "showConsumption", label: "Consumption history" },
-    outages: { setting: "showOutages", label: "Outage log" },
-    processes: { setting: "showProcesses", label: "Top processes" },
-    hotspot: { setting: "showHotspot", label: "Hotspot" },
-    wifi: { setting: "showWifi", label: "Wi-Fi" },
-    connection: { setting: "showConnection", label: "Connection" },
-    location: { setting: "showLocation", label: "Location" }
-};
-
-// Orden guardado, sin claves desconocidas y con las nuevas al final
+// ── Orden guardado (ajustes v1) ──────────────────────────────────
+// Sin claves desconocidas y con las nuevas al final
 function orderedKeys(saved, defaults) {
     const keys = (saved || []).filter((k, i) => defaults.indexOf(k) >= 0 && saved.indexOf(k) === i);
     return keys.concat(defaults.filter(k => keys.indexOf(k) < 0));
-}
-
-function visibleModules(config, order) {
-    return orderedKeys(config[order], DEFAULTS[order]).filter(k => config[MODULES[k].setting]);
 }
 
 // ── Consumo ──────────────────────────────────────────────────────
@@ -286,13 +273,22 @@ function internetState(routerOk, internetOk, dnsOk) {
     return routerOk ? "internet" : "router";
 }
 
+// history: [ms | null], null = paquete perdido
 function pingStats(history) {
-    const values = (history || []).filter(v => v !== null);
-    if (values.length === 0) return null;
+    if (!history || history.length === 0) return null;
+    const values = history.filter(v => v !== null);
+    const loss = 100 * (history.length - values.length) / history.length;
+    if (values.length === 0) return { min: null, avg: null, max: null, jitter: null, loss: loss };
+    // Jitter: diferencia media entre respuestas consecutivas
+    let changes = 0;
+    for (let i = 1; i < values.length; i++)
+        changes += Math.abs(values[i] - values[i - 1]);
     return {
         min: Math.min(...values),
         avg: values.reduce((a, b) => a + b, 0) / values.length,
-        max: Math.max(...values)
+        max: Math.max(...values),
+        jitter: values.length > 1 ? changes / (values.length - 1) : 0,
+        loss: loss
     };
 }
 
@@ -302,9 +298,118 @@ function isValidHost(host) {
     return /^[A-Za-z0-9][A-Za-z0-9.\-:_]*$/.test(host || "");
 }
 
-function pingCommand(host) {
-    // LC_ALL=C: en español responde "tiempo=" y no se podría leer
-    return ["env", "LC_ALL=C", "ping", "-n", "-c", "1", "-W", "2", host];
+function isIPv6(address) {
+    const parts = (address || "").split("%");
+    if (parts.length > 2 || (parts.length === 2 && !/^[A-Za-z0-9._-]+$/.test(parts[1]))) return false;
+    let text = parts[0];
+    // Forma mixta (::ffff:1.2.3.4): el final IPv4 ocupa dos grupos
+    const mixed = text.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+    if (mixed) {
+        if (!isIPv4(mixed[2])) return false;
+        text = mixed[1] + "0:0";
+    }
+    const halves = text.split("::");
+    if (halves.length > 2) return false;
+    const groups = halves.join(":").split(":").filter(g => g !== "");
+    if (!groups.every(g => /^[0-9A-Fa-f]{1,4}$/.test(g))) return false;
+    if (halves.length === 2) return groups.length < 8;
+    return groups.length === 8 && text.split(":").length === 8;
+}
+
+function isIPv4(address) {
+    const parts = (address || "").split(".");
+    return parts.length === 4 && parts.every(p => /^\d{1,3}$/.test(p) && Number(p) <= 255);
+}
+
+// Convierte lo que escribe el usuario en el nombre que entiende ping.
+// Acepta host, IP, URL http(s) y "Etiqueta - URL".
+// → { ok, name, host, family: 0 | 4 | 6, error: "" | "empty" | "scheme" | "invalid" }
+function parseTarget(input, name) {
+    let text = (input || "").trim();
+    let label = (name || "").trim();
+    const fail = error => ({ ok: false, name: label, host: "", family: 0, error: error });
+
+    const markdown = text.match(/^\[[^\]]*\]\(([^)]*)\)$/);
+    if (markdown) text = markdown[1].trim();
+    // El guion debe ir entre espacios: "mi-servidor.com" no se parte
+    const labelled = text.match(/^(.*?)\s+[-–—]\s+(\S+)$/);
+    if (labelled) {
+        label = label || labelled[1].trim();
+        text = labelled[2];
+    }
+    if (!text) return fail("empty");
+
+    let host = text;
+    if (/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(text)) {
+        if (!/^https?:\/\//i.test(text)) return fail("scheme");
+        try {
+            host = new URL(text).hostname;
+        } catch (e) {
+            return fail("invalid");
+        }
+    } else if (text.charAt(0) === "[") {
+        const bracket = text.match(/^\[([^\]]+)\](:\d+)?(\/.*)?$/);
+        if (!bracket) return fail("invalid");
+        host = bracket[1];
+    } else if (text.split(":").length < 3) {
+        host = text.replace(/\/.*$/, "").replace(/:\d+$/, "");
+    }
+    host = host.replace(/^\[|\]$/g, "").replace(/\.$/, "");
+
+    let family = 0;
+    if (host.indexOf(":") >= 0) {
+        if (!isIPv6(host)) return fail("invalid");
+        family = 6;
+    } else if (/^[\d.]+$/.test(host)) {
+        if (!isIPv4(host)) return fail("invalid");
+        family = 4;
+    } else {
+        if (!isValidHost(host) || host.length > 253 || host.indexOf("..") >= 0) return fail("invalid");
+        host = host.toLowerCase();
+    }
+    return { ok: true, name: label, host: host, family: family, error: "" };
+}
+
+var PING_INTERVALS = [2, 5, 10, 30];   // segundos
+var PING_TIMEOUTS = [1, 2, 3, 5];      // segundos, enteros por BusyBox
+
+// Lista guardada [{ name, host, interval?, timeout? }] → la que usa la interfaz.
+// Las entradas antiguas con URL en `host` se arreglan aquí, sin reescribirlas.
+function normalizeTargets(servers, defaultInterval) {
+    return (servers || []).map(server => {
+        const parsed = parseTarget(server.host, server.name);
+        return {
+            name: parsed.name || parsed.host || server.host || "",
+            host: parsed.ok ? parsed.host : (server.host || "").trim(),
+            family: parsed.family,
+            interval: server.interval > 0 ? server.interval : defaultInterval,
+            timeout: server.timeout > 0 ? server.timeout : 2,
+            valid: parsed.ok,
+            error: parsed.error
+        };
+    });
+}
+
+// El host va como argumento, nunca dentro del texto del script.
+// LC_ALL=C: en español responde "tiempo=" y no se podría leer.
+// 2>&1: Proc solo entrega stdout y los errores (DNS, red) salen por stderr.
+function pingCommand(host, timeout, family) {
+    const script = 'exec 2>&1; if [ "$1" = -6 ] && command -v ping6 >/dev/null; then shift; exec ping6 "$@"; fi; exec ping "$@"';
+    return ["env", "LC_ALL=C", "sh", "-c", script, "ping"]
+        .concat(family === 6 ? ["-6"] : [], ["-n", "-c", "1", "-W", String(timeout || 2), host]);
+}
+
+// Salida de iputils, BusyBox o ping6 → { ms: número | -1, error: "" | "dns" | "unreachable" | "tool" | "timeout" }
+function pingOutcome(output, exitCode) {
+    const ms = exitCode === 0 ? parsePing(output) : -1;
+    if (ms >= 0) return { ms: ms, error: "" };
+    if (/name or service not known|unknown host|bad address|name resolution|no address associated/i.test(output))
+        return { ms: -1, error: "dns" };
+    if (/unreachable/i.test(output))
+        return { ms: -1, error: "unreachable" };
+    if (exitCode === 127 || /not found|invalid option|unrecognized option|operation not permitted/i.test(output))
+        return { ms: -1, error: "tool" };
+    return { ms: -1, error: "timeout" };
 }
 
 // Entrada: `ip -j neigh show` (lista sin privilegios)

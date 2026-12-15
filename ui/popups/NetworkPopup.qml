@@ -2,24 +2,31 @@
  * File: NetworkPopup.qml
  *
  * Description:
- * Popout with tabs. Modules follow the order chosen in the settings.
+ * Popout with a modular dashboard: tabs, a grid of modules per tab, edit
+ * mode and the module catalog.
+ *
+ * Signals:
+ * - layoutEdited(layout): the user changed the dashboard; Main.qml saves it.
  *
  * Dependencies:
- * - utils/Helpers.js
- * - ui/components/*Module.qml, ui/components/ReportBar.qml
- * - utils/Tr.qml
+ * - ui/grid/ModuleGrid.qml, ModuleCatalog.qml, ModuleFactory.qml
+ * - ui/components/ReportBar.qml
+ * - utils/ModuleRegistry.js, utils/LayoutModel.js, utils/Tr.qml
  * - modules/handler/PluginHandler.qml
  */
 
 import QtQuick
-import qs.Common
 import QtQuick.Window
+import qs.Common
 import qs.Widgets
 import qs.DCommon.Widgets
 
 import "../../utils"
 import "../../utils/Helpers.js" as Helpers
+import "../../utils/LayoutModel.js" as LayoutModel
+import "../../utils/ModuleRegistry.js" as Registry
 import "../components"
+import "../grid"
 import "../../modules/handler"
 
 Item {
@@ -38,78 +45,123 @@ Item {
     property var outageLog: null
     property var processService: null
     property var config: Helpers.readConfig({})
+    signal layoutEdited(var layout)
 
-    // Solo se muestran las pestañas con algo que enseñar
-    readonly property var tabs: [
-        { key: "summary", text: Tr.tr("Summary"), icon: "dashboard", modules: Helpers.visibleModules(config, "summaryOrder") },
-        { key: "ping", text: "Ping", icon: "network_ping", modules: config.showPing ? ["ping"] : [] },
-        { key: "network", text: Tr.tr("Network"), icon: "lan", modules: Helpers.visibleModules(config, "networkOrder") },
-        { key: "devices", text: Tr.tr("Devices"), icon: "devices", modules: config.showDevices ? ["devices"] : [] },
-        { key: "activity", text: Tr.tr("Activity"), icon: "monitoring", modules: Helpers.visibleModules(config, "activityOrder") }
-    ].filter(tab => tab.modules.length > 0)
     property string currentTab: "summary"
-    readonly property int tabIndex: Math.max(0, tabs.findIndex(tab => tab.key === currentTab))
+    property bool editMode: false
+    property bool catalogOpen: false
+
+    readonly property var dashboard: LayoutModel.resolve(config)
+    // Al editar se ven todas las pestañas, para poder llenar las vacías
+    readonly property string _tabKeys: Registry.TABS
+        .filter(tab => editMode || dashboard.tabs[tab.key].length > 0).map(tab => tab.key).join(",")
+    // Se compara como texto para no rehacer la barra con cada guardado
+    readonly property var tabs: _tabKeys.split(",").filter(key => key !== "").map(key => {
+        const tab = Registry.tab(key);
+        return { key: key, text: Tr.tr(tab.title), icon: tab.icon };
+    })
+    readonly property string shownTab: tabs.some(tab => tab.key === currentTab) ? currentTab
+        : tabs.length > 0 ? tabs[0].key : "summary"
+    readonly property string _itemsKey: JSON.stringify(dashboard.tabs[shownTab])
+    readonly property var items: JSON.parse(_itemsKey)
     readonly property real _maxBody: Screen.height > 0 ? Screen.height * 0.7 : 640
 
-    implicitWidth: 400
-    implicitHeight: (bar.visible ? bar.height + Theme.spacingM : 0) + Math.min(modules.implicitHeight, _maxBody)
-        + report.height + Theme.spacingM
+    function _save(items) {
+        layoutEdited(LayoutModel.setItems(dashboard, shownTab, items));
+    }
+
+    implicitWidth: 560
+    implicitHeight: bar.height + tools.height + Theme.spacingM * 2
+        + Math.min(body.implicitHeight, _maxBody) + report.height + Theme.spacingM
 
     PluginHandler {
         id: actions
     }
 
+    ModuleFactory {
+        id: factory
+        popup: root
+        handler: actions
+    }
+
     DTabBar {
         id: bar
         width: parent.width
-        visible: root.tabs.length > 1
         model: root.tabs
-        currentIndex: root.tabIndex
+        currentIndex: Math.max(0, root.tabs.findIndex(tab => tab.key === root.shownTab))
         spacing: Theme.spacingXS
         onTabClicked: index => {
             root.currentTab = root.tabs[index].key;
+            root.catalogOpen = false;
             scroller.contentY = 0;
+        }
+    }
+
+    Row {
+        id: tools
+        anchors.top: bar.bottom
+        anchors.topMargin: Theme.spacingM
+        anchors.right: parent.right
+        spacing: Theme.spacingXS
+
+        DButton {
+            variant: "tonal"
+            iconName: "add"
+            text: Tr.tr("Add module")
+            onClicked: root.catalogOpen = true
+        }
+        DButton {
+            variant: root.editMode ? "filled" : "tonal"
+            iconName: root.editMode ? "check" : "dashboard_customize"
+            text: root.editMode ? Tr.tr("Done") : Tr.tr("Edit layout")
+            onClicked: root.editMode = !root.editMode
         }
     }
 
     DFlickable {
         id: scroller
-        anchors.top: bar.visible ? bar.bottom : parent.top
-        anchors.topMargin: bar.visible ? Theme.spacingM : 0
+        anchors.top: tools.bottom
+        anchors.topMargin: Theme.spacingM
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: report.top
         anchors.bottomMargin: Theme.spacingM
-        contentHeight: modules.implicitHeight
+        contentHeight: body.implicitHeight
+        interactive: !grid.interacting
         clip: true
 
         Column {
-            id: modules
+            id: body
             width: scroller.width
             spacing: Theme.spacingM
 
+            ModuleCatalog {
+                width: parent.width
+                visible: root.catalogOpen
+                tabKey: root.shownTab
+                present: root.items.map(item => item.id)
+                onClosed: root.catalogOpen = false
+                onPicked: id => {
+                    root.catalogOpen = false;
+                    root.layoutEdited(LayoutModel.addModule(root.dashboard, root.shownTab, id));
+                }
+            }
+
             StyledText {
                 width: parent.width
-                visible: root.tabs.length === 0
-                text: Tr.tr("All modules are off. Turn them on in the plugin settings.")
+                visible: !root.catalogOpen && root.items.length === 0
+                text: Tr.tr("This tab is empty. Use “Add module”.")
                 color: Theme.surfaceVariantText
             }
 
-            Repeater {
-                model: root.tabs.length > 0 ? root.tabs[root.tabIndex].modules : []
-
-                Loader {
-                    required property string modelData
-
-                    width: modules.width
-                    sourceComponent: ({
-                        speed: speedModule, history: historyModule, usage: usageModule,
-                        internet: internetModule, speedtest: speedTestModule, ping: pingModule,
-                        wifi: wifiModule, connection: connectionModule, location: locationModule,
-                        devices: devicesModule, consumption: consumptionModule, outages: outagesModule,
-                        processes: processesModule, hotspot: hotspotModule
-                    })[modelData]
-                }
+            ModuleGrid {
+                id: grid
+                width: parent.width
+                visible: !root.catalogOpen
+                items: root.items
+                componentFor: id => factory.componentFor(id)
+                editMode: root.editMode
+                onEdited: items => root._save(items)
             }
         }
     }
@@ -121,19 +173,4 @@ Item {
         popup: root
         handler: actions
     }
-
-    Component { id: consumptionModule; ConsumptionModule { usage: root.usage } }
-    Component { id: outagesModule; OutagesModule { log: root.outageLog; handler: actions } }
-    Component { id: processesModule; ProcessesModule { service: root.processService } }
-    Component { id: hotspotModule; HotspotModule {} }
-    Component { id: speedModule; SpeedModule { speed: root.speed } }
-    Component { id: historyModule; HistoryModule { history: root.history; historySize: root.historySize } }
-    Component { id: usageModule; UsageModule { usage: root.usage; limitGB: root.config.monthlyLimit } }
-    Component { id: internetModule; InternetModule { internet: root.internetService } }
-    Component { id: speedTestModule; SpeedTestModule { tester: root.speedTestService } }
-    Component { id: pingModule; PingModule { ping: root.pingService } }
-    Component { id: wifiModule; WifiModule { handler: actions } }
-    Component { id: connectionModule; ConnectionModule { connection: root.connectionService; geo: root.geoService; handler: actions } }
-    Component { id: locationModule; LocationModule { geo: root.geoService } }
-    Component { id: devicesModule; DevicesModule { scanner: root.deviceService; handler: actions; aliases: Helpers.aliasMap(root.config.deviceNames); sshUser: root.config.sshUser } }
 }
