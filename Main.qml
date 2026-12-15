@@ -22,7 +22,7 @@
  * - modules/services/SpeedTestService.qml
  * - modules/services/OutageLogService.qml
  * - modules/services/AlertService.qml
- * - modules/services/ProcessService.qml
+ * - modules/services/ProcessService.qml, DiagnosticsService.qml
  * - modules/handler/PluginHandler.qml
  * - utils/Helpers.js, utils/LayoutModel.js, utils/Tr.qml
  * - ui/popups/NetworkPopup.qml
@@ -127,6 +127,8 @@ PluginComponent {
         handler: root.handler
         config: root.config
     }
+    property var diagnosticsService: DiagnosticsService {
+    }
     property var processService: ProcessService {
         count: root.config.processCount
     }
@@ -172,6 +174,7 @@ PluginComponent {
             speedTestService: root.speedTestService
             outageLog: root.outageLog
             processService: root.processService
+            diagnosticsService: root.diagnosticsService
             usage: root.speedService.usage
             config: root.config
             onLayoutEdited: layout => root.pluginService.savePluginData(root.pluginId, "layout", layout)

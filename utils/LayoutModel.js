@@ -29,12 +29,12 @@ function _item(id, changes) {
 // Con los valores por defecto produce también el layout de una instalación nueva.
 function migrate(config) {
     const d = Helpers.DEFAULTS;
-    const enabled = id => config[Registry.find(id).legacySetting] !== false;
+    const enabled = id => !Registry.find(id).legacySetting || config[Registry.find(id).legacySetting] !== false;
     const ordered = key => Helpers.orderedKeys(config[key], d[key]);
     const tabs = {
         summary: ordered("summaryOrder").filter(id => id !== "speedtest"),
         network: ordered("networkOrder"),
-        diagnostics: ["ping", "speedtest"],
+        diagnostics: ["ping", "traceroute", "dnslookup", "portcheck", "speedtest"],
         devices: ["devices"],
         usage: ordered("activityOrder").filter(id => id !== "outages"),
         alerts: ["outages"]

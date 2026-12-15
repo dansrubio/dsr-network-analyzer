@@ -44,6 +44,7 @@ Item {
     property var speedTestService: null
     property var outageLog: null
     property var processService: null
+    property var diagnosticsService: null
     property var config: Helpers.readConfig({})
     signal layoutEdited(var layout)
 

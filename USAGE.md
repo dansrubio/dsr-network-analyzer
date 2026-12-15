@@ -29,6 +29,12 @@ Una pestaña sin módulos se oculta. Con **Editar diseño** se ven todas.
 - Cada destino muestra latencia actual, mínimo, media, máximo, jitter, % perdido y gráfica
   de las últimas 60 mediciones. Lápiz y papelera editan y borran.
 - Intervalo (2, 5, 10, 30 s) y espera (1, 2, 3, 5 s) por destino.
+## Traceroute, DNS lookup y Port check
+Escribe el destino y pulsa Ejecutar. Port check acepta `host:puerto`, `host puerto` o una URL
+(`https` usa 443, `http` 80). Usan `traceroute`/`tracepath`, `getent` y `nc` (o `/dev/tcp` de bash).
+Con `nc` no se distingue "rechazado" de "sin respuesta".
+
+## Ping (errores)
 - Rojo con motivo: *Timeout*, *Nombre no encontrado* (DNS), *Inalcanzable*, *ping falló*.
 - La orden exacta se escribe en el registro de la shell (`PingService: env LC_ALL=C …`).
 
@@ -37,7 +43,7 @@ Una pestaña sin módulos se oculta. Con **Editar diseño** se ven todas.
 
 ## Roadmap
 Estas peticiones **no están hechas** todavía y quedan como incrementos:
-traceroute, DNS lookup y port check como módulos de Diagnóstico; captura PCAP; escaneo de
+captura PCAP; escaneo de
 vecinos IPv6; UDP/QUIC y puertos en escucha; alertas con umbral propio y cambio de IP;
 mapa de red; speed test programado; exportación CSV/JSON de velocidad, latencia y consumo;
 escaneo pasivo y adaptativo, caché de DNS inverso; `SystemProvider`; pestaña Ajustes dentro

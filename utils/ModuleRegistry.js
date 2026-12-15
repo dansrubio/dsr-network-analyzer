@@ -35,7 +35,7 @@ var TABS = [
 ];
 
 // defaultSize: w = columnas (1-2), h = filas fijas (1-2) o 0 = alto del contenido
-// legacySetting: interruptor de la configuración v1
+// legacySetting: interruptor de la configuración v1 (los módulos nuevos no lo tienen)
 var MODULES = [
     { id: "internet", title: "Internet status", category: "network", icon: "public", component: "InternetModule",
       description: "Where the connection fails: router, Internet or DNS.", defaultSize: { w: 1, h: 0 }, configurable: false, legacySetting: "showInternet" },
@@ -53,6 +53,12 @@ var MODULES = [
       description: "Real location and the one seen from your IP.", defaultSize: { w: 1, h: 0 }, configurable: false, legacySetting: "showLocation" },
     { id: "ping", title: "Ping", category: "diagnostics", icon: "network_ping", component: "PingModule",
       description: "Latency, jitter and loss to your targets.", defaultSize: { w: 2, h: 0 }, configurable: true, legacySetting: "showPing" },
+    { id: "traceroute", title: "Traceroute", category: "diagnostics", icon: "route", component: "TraceModule",
+      description: "Hops from here to a host and the delay at each one.", defaultSize: { w: 1, h: 0 }, configurable: false },
+    { id: "dnslookup", title: "DNS lookup", category: "diagnostics", icon: "dns", component: "DnsModule",
+      description: "IPv4 and IPv6 addresses of a name.", defaultSize: { w: 1, h: 0 }, configurable: false },
+    { id: "portcheck", title: "Port check", category: "diagnostics", icon: "lan", component: "PortModule",
+      description: "Whether a TCP port answers.", defaultSize: { w: 1, h: 0 }, configurable: false },
     { id: "speedtest", title: "Speed test", category: "diagnostics", icon: "rocket_launch", component: "SpeedTestModule",
       description: "Download and upload test on demand.", defaultSize: { w: 2, h: 0 }, configurable: false, legacySetting: "showSpeedTest" },
     { id: "devices", title: "Connected Devices", category: "devices", icon: "devices", component: "DevicesModule",

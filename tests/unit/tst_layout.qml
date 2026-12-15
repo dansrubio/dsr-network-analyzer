@@ -14,7 +14,7 @@ TestCase {
         const layout = LayoutModel.resolve(Helpers.readConfig({}));
         compare(layout.version, 2);
         compare(ids(layout, "summary"), "internet,speed,history,usage");
-        compare(ids(layout, "diagnostics"), "ping,speedtest");
+        compare(ids(layout, "diagnostics"), "ping,traceroute,dnslookup,portcheck,speedtest");
         compare(ids(layout, "alerts"), "outages");
         for (const module of Registry.MODULES)
             verify(LayoutModel.has(layout, module.id), module.id + " is nowhere");
@@ -26,7 +26,7 @@ TestCase {
         }));
         compare(ids(layout, "summary"), "usage,speed,internet,history");
         compare(ids(layout, "network"), "connection,location,hotspot");
-        compare(ids(layout, "diagnostics"), "speedtest");
+        compare(ids(layout, "diagnostics"), "traceroute,dnslookup,portcheck,speedtest");
     }
 
     function test_sanitizesHandEditedLayout() {
@@ -68,7 +68,7 @@ TestCase {
     }
 
     function test_catalog() {
-        compare(Registry.catalog("diagnostics", ["ping"], "").map(m => m.id).join(), "speedtest");
+        compare(Registry.catalog("diagnostics", ["ping"], "").map(m => m.id).join(), "traceroute,dnslookup,portcheck,speedtest");
         compare(Registry.catalog("summary", [], "vpn").map(m => m.id).join(), "connection");
         const spanish = term => term === "Data usage" ? "Uso de datos" : term;
         compare(Registry.catalog("usage", [], "uso de", spanish).map(m => m.id).join(), "usage");

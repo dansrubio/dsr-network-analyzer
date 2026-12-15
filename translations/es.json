@@ -218,5 +218,21 @@
   "Dashboard": "Panel",
   "Add, move, resize and hide modules from the popout with “Edit layout”.": "Agrega, mueve, redimensiona y oculta módulos desde el popout con «Editar diseño».",
   "Restore the default layout": "Restaurar el diseño por defecto",
-  "Host accepts an IP, a domain or a URL. Interval and timeout are set in the Ping module.": "Host admite una IP, un dominio o una URL. El intervalo y la espera se ajustan en el módulo Ping."
+  "Host accepts an IP, a domain or a URL. Interval and timeout are set in the Ping module.": "Host admite una IP, un dominio o una URL. El intervalo y la espera se ajustan en el módulo Ping.",
+  "Traceroute": "Traceroute",
+  "DNS lookup": "Consulta DNS",
+  "Port check": "Comprobar puerto",
+  "Hops from here to a host and the delay at each one.": "Saltos hasta un host y el retraso en cada uno.",
+  "IPv4 and IPv6 addresses of a name.": "Direcciones IPv4 e IPv6 de un nombre.",
+  "Whether a TCP port answers.": "Si un puerto TCP responde.",
+  "Host or IP to trace": "Host o IP a rastrear",
+  "Name to resolve": "Nombre a resolver",
+  "host:port or URL (e.g. example.com:443)": "host:puerto o URL (ej.: example.com:443)",
+  "Write a port from 1 to 65535": "Escribe un puerto del 1 al 65535",
+  "open": "abierto",
+  "closed": "cerrado",
+  "error": "error",
+  "Running…": "Ejecutando…",
+  "Run": "Ejecutar",
+  "No result": "Sin resultado"
 }

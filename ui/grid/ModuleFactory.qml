@@ -17,6 +17,7 @@
 import QtQuick
 
 import "../components"
+import "../../utils"
 import "../../utils/Helpers.js" as Helpers
 import "../../utils/ModuleRegistry.js" as Registry
 
@@ -35,7 +36,8 @@ QtObject {
         InternetModule: internet, SpeedModule: speed, HistoryModule: history, WifiModule: wifi,
         HotspotModule: hotspot, ConnectionModule: connection, LocationModule: location, PingModule: ping,
         SpeedTestModule: speedTest, DevicesModule: devices, UsageModule: usage,
-        ConsumptionModule: consumption, ProcessesModule: processes, OutagesModule: outages
+        ConsumptionModule: consumption, ProcessesModule: processes, OutagesModule: outages,
+        TraceModule: trace, DnsModule: dns, PortModule: port
     })
 
     property Component internet: Component { InternetModule { internet: root.popup.internetService } }
@@ -58,5 +60,8 @@ QtObject {
     property Component usage: Component { UsageModule { usage: root.popup.usage; limitGB: root.popup.config.monthlyLimit } }
     property Component consumption: Component { ConsumptionModule { usage: root.popup.usage } }
     property Component processes: Component { ProcessesModule { service: root.popup.processService } }
+    property Component trace: Component { DiagToolModule { kind: "trace"; title: Tr.tr("Traceroute"); iconName: "route"; service: root.popup.diagnosticsService } }
+    property Component dns: Component { DiagToolModule { kind: "dns"; title: Tr.tr("DNS lookup"); iconName: "dns"; service: root.popup.diagnosticsService } }
+    property Component port: Component { DiagToolModule { kind: "port"; title: Tr.tr("Port check"); iconName: "lan"; service: root.popup.diagnosticsService } }
     property Component outages: Component { OutagesModule { log: root.popup.outageLog; handler: root.handler } }
 }
