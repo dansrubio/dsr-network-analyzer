@@ -429,6 +429,23 @@ function parseNeighbors(text) {
         }));
 }
 
+// Vecinos IPv6 (`ip -j -6 neigh show`): solo los que tienen MAC y no fallaron
+function parseNeighbors6(text) {
+    return _json((text || "").trim())
+        .filter(n => n.lladdr && /:/.test(n.dst || "") && (n.state || []).indexOf("FAILED") < 0)
+        .map(n => ({ ip: n.dst, mac: n.lladdr }));
+}
+
+// Une las direcciones IPv6 a cada dispositivo por MAC. Primero las globales, luego fe80.
+function attachIPv6(devices, neighbors) {
+    return devices.map(d => {
+        const mac = normalizeMac(d.mac);
+        const own = neighbors.filter(n => normalizeMac(n.mac) === mac).map(n => n.ip);
+        own.sort((a, b) => (/^fe80/i.test(a) ? 1 : 0) - (/^fe80/i.test(b) ? 1 : 0));
+        return Object.assign({}, d, { ip6: own });
+    });
+}
+
 // ── Ubicación ────────────────────────────────────────────────────
 function parseIpWho(text) {
     try {

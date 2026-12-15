@@ -123,6 +123,18 @@ Rectangle {
                     }
                 }
                 StyledText {
+                    visible: !!root.device.ip6 && root.device.ip6.length > 0
+                    text: visible ? "· " + root.device.ip6[0] : ""
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.primary
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.copyRequested(root.device.ip6[0])
+                    }
+                }
+                StyledText {
                     // Si la marca ya es el título, no se repite
                     visible: root.deviceName !== root.vendorText
                     width: parent.width - address.width - Theme.spacingXS

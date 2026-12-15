@@ -57,10 +57,13 @@ Con `nc` no se distingue "rechazado" de "sin respuesta".
 ## Ver el registro de la shell
 `journalctl --user -f | grep PingService` (o la salida de `dms run`).
 
+## Dispositivos: IPv6 y nombres
+Cada dispositivo muestra, junto a su IPv4, una dirección IPv6 (pulsa para copiarla) si el vecino
+aparece en `ip -6 neigh`; solo se ven los que han hablado hace poco. Los nombres se resuelven con
+`getent` y se guardan 10 minutos para no repetir la consulta en cada escaneo.
+
 ## Roadmap
 Estas peticiones **no están hechas** todavía y quedan como incrementos:
-captura PCAP; escaneo de
-vecinos IPv6; UDP/QUIC y puertos en escucha;
-mapa de red; 
-escaneo pasivo y adaptativo, caché de DNS inverso; `SystemProvider`; pestaña Ajustes dentro
+captura PCAP; UDP/QUIC y puertos en escucha; mapa de red;
+escaneo pasivo y adaptativo; `SystemProvider`; exportación a archivo; pestaña Ajustes dentro
 del popout (hoy los ajustes siguen en la pantalla de ajustes de la shell).
