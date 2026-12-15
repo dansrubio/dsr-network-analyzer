@@ -37,7 +37,7 @@ function migrate(config) {
         diagnostics: ["ping", "traceroute", "dnslookup", "portcheck", "speedtest"],
         devices: ["devices"],
         usage: ordered("activityOrder").filter(id => id !== "outages"),
-        alerts: ["alerthistory", "outages"]
+        alerts: ["alerthistory", "outages", "sockets"]
     };
     const layout = { version: VERSION, tabs: {} };
     for (const tab of Registry.TABS)

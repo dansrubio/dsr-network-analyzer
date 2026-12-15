@@ -69,6 +69,8 @@ var MODULES = [
       description: "Data per day or per month.", defaultSize: { w: 2, h: 0 }, configurable: false, legacySetting: "showConsumption" },
     { id: "processes", title: "Top processes", category: "usage", icon: "apps", component: "ProcessesModule",
       description: "Programs using the most bandwidth.", defaultSize: { w: 2, h: 0 }, configurable: false, legacySetting: "showProcesses" },
+    { id: "sockets", title: "Ports and protocols", category: "security", icon: "security", component: "SocketsModule",
+      description: "Listening ports, UDP/QUIC and connections by protocol.", defaultSize: { w: 2, h: 0 }, configurable: false },
     { id: "alerthistory", title: "Alert history", category: "system", icon: "notifications", component: "AlertHistoryModule",
       description: "Every alert that was sent, newest first.", defaultSize: { w: 2, h: 0 }, configurable: false },
     { id: "outages", title: "Outage log", category: "system", icon: "history", component: "OutagesModule",

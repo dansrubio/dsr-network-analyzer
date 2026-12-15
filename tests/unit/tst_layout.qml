@@ -15,7 +15,7 @@ TestCase {
         compare(layout.version, 2);
         compare(ids(layout, "summary"), "internet,speed,history,usage");
         compare(ids(layout, "diagnostics"), "ping,traceroute,dnslookup,portcheck,speedtest");
-        compare(ids(layout, "alerts"), "alerthistory,outages");
+        compare(ids(layout, "alerts"), "alerthistory,outages,sockets");
         for (const module of Registry.MODULES)
             verify(LayoutModel.has(layout, module.id), module.id + " is nowhere");
     }

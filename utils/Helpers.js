@@ -554,6 +554,40 @@ function parseSs(text) {
     return result;
 }
 
+// Salida de `ss -H -tuanp` → { listening, connections }. Sin permisos solo salen los programas propios.
+function parseSockets(text) {
+    const listening = [], connections = [];
+    for (const line of (text || "").split("\n")) {
+        const c = line.trim().split(/\s+/);
+        if (c.length < 6 || (c[0] !== "tcp" && c[0] !== "udp")) continue;
+        const user = line.match(/users:\(\("([^"]*)"/);
+        const name = user ? user[1] : "";
+        const local = c[4].match(/^(.*):(\d+)$/), peer = c[5].match(/^(.*):(\d+)$/);
+        if (!local) continue;
+        const loopback = /^(127\.|\[?::1\]?$|\[::ffff:127\.)/.test(local[1]);
+        const unconnected = c[5] === "*:*" || /^\[?::\]?:\*$/.test(c[5]) || !peer || peer[2] === "0";
+        if (c[1] === "LISTEN" || (c[0] === "udp" && unconnected)) {
+            listening.push({ proto: c[0], address: local[1], port: Number(local[2]), name: name, local: loopback });
+        } else if (peer && !/^(127\.|\[::1\]|\[::ffff:127\.)/.test(c[5]) && (c[1] === "ESTAB" || c[0] === "udp")) {
+            connections.push({ proto: c[0], port: Number(peer[2]), name: name });
+        }
+    }
+    return { listening: listening, connections: connections };
+}
+
+var PORT_LABELS = { "tcp/443": "HTTPS", "udp/443": "QUIC", "tcp/80": "HTTP", "udp/53": "DNS", "tcp/53": "DNS",
+                    "tcp/853": "DNS over TLS", "tcp/22": "SSH", "udp/123": "NTP", "tcp/993": "IMAP", "tcp/587": "SMTP" };
+
+// Conexiones agrupadas por protocolo según el puerto de destino, de más a menos
+function protocolSummary(connections) {
+    const counts = {};
+    for (const c of connections) {
+        const label = PORT_LABELS[c.proto + "/" + c.port] || (c.proto.toUpperCase() + " " + c.port);
+        counts[label] = (counts[label] || 0) + 1;
+    }
+    return Object.keys(counts).map(l => ({ label: l, count: counts[l] })).sort((a, b) => b.count - a.count);
+}
+
 // Bytes por segundo por programa entre dos lecturas
 function processRates(previous, next, seconds, count) {
     const totals = {};

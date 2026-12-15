@@ -62,8 +62,13 @@ Cada dispositivo muestra, junto a su IPv4, una dirección IPv6 (pulsa para copia
 aparece en `ip -6 neigh`; solo se ven los que han hablado hace poco. Los nombres se resuelven con
 `getent` y se guardan 10 minutos para no repetir la consulta en cada escaneo.
 
+## Puertos y protocolos
+Pestaña Alertas. Muestra cuántas conexiones hay por protocolo (el puerto 443 en UDP se cuenta como
+QUIC) y los puertos en escucha de tus programas; los abiertos a toda la red salen en naranja.
+Cuenta sockets, no bytes: Linux no da contadores UDP por programa sin root.
+
 ## Roadmap
 Estas peticiones **no están hechas** todavía y quedan como incrementos:
-captura PCAP; UDP/QUIC y puertos en escucha; mapa de red;
+captura PCAP; mapa de red;
 escaneo pasivo y adaptativo; `SystemProvider`; exportación a archivo; pestaña Ajustes dentro
 del popout (hoy los ajustes siguen en la pantalla de ajustes de la shell).

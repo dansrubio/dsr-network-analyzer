@@ -257,5 +257,10 @@
   "History copied": "Historial copiado",
   "Latency copied": "Latencia copiada",
   "Consumption copied": "Consumo copiado",
-  "Copy CSV": "Copiar CSV"
+  "Copy CSV": "Copiar CSV",
+  "Ports and protocols": "Puertos y protocolos",
+  "Listening ports, UDP/QUIC and connections by protocol.": "Puertos en escucha, UDP/QUIC y conexiones por protocolo.",
+  "This computer only": "Solo este equipo",
+  "Whole network": "Toda la red",
+  "Your own programs. Counts sockets, not bytes: UDP and QUIC traffic cannot be measured without root.": "Tus propios programas. Cuenta sockets, no bytes: el tráfico UDP y QUIC no se puede medir sin root."
 }
