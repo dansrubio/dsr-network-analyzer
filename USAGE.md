@@ -34,6 +34,14 @@ Escribe el destino y pulsa Ejecutar. Port check acepta `host:puerto`, `host puer
 (`https` usa 443, `http` 80). Usan `traceroute`/`tracepath`, `getent` y `nc` (o `/dev/tcp` de bash).
 Con `nc` no se distingue "rechazado" de "sin respuesta".
 
+## Alertas
+- Umbral de latencia por destino: en el formulario del Ping, botón "Alerta" (global, 50, 100,
+  200 o 500 ms). Sin valor propio se usa el global de los ajustes.
+- Ajustes: aviso de cambio de IP pública y límite de MB/s por programa (0 = desactivado).
+  El cambio de IP necesita la búsqueda de IP pública activada; la alerta por programa usa `ss`
+  (solo TCP y tus propios programas, como el módulo de procesos).
+- La pestaña Alertas muestra el historial de todo lo avisado, incluidas caídas, VPN y dispositivos nuevos.
+
 ## Ping (errores)
 - Rojo con motivo: *Timeout*, *Nombre no encontrado* (DNS), *Inalcanzable*, *ping falló*.
 - La orden exacta se escribe en el registro de la shell (`PingService: env LC_ALL=C …`).
@@ -44,7 +52,7 @@ Con `nc` no se distingue "rechazado" de "sin respuesta".
 ## Roadmap
 Estas peticiones **no están hechas** todavía y quedan como incrementos:
 captura PCAP; escaneo de
-vecinos IPv6; UDP/QUIC y puertos en escucha; alertas con umbral propio y cambio de IP;
+vecinos IPv6; UDP/QUIC y puertos en escucha;
 mapa de red; speed test programado; exportación CSV/JSON de velocidad, latencia y consumo;
 escaneo pasivo y adaptativo, caché de DNS inverso; `SystemProvider`; pestaña Ajustes dentro
 del popout (hoy los ajustes siguen en la pantalla de ajustes de la shell).

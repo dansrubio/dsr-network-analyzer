@@ -57,12 +57,18 @@ Si no hay `layout` válido, se construye con `LayoutModel.migrate`:
   (Ajustes) vuelve a generar el layout.
 - El layout se guarda en cuanto el usuario cambia algo; hasta entonces se recalcula en cada carga.
 
+## Alertas
+
+`alertIpChange` (bool, por defecto `true`) y `alertProcessMB` (número, MB/s, `0` = desactivado).
+El estado va aparte, en el estado del plugin: `alertHistory` (hasta 100 `{ time, title, body }`)
+y `lastIp`.
+
 ## `pingServers`
 
 ```json
 [ { "name": "Google", "host": "www.google.com", "interval": 5, "timeout": 3 } ]
 ```
 
-`interval` (segundos, 2/5/10/30) y `timeout` (1/2/3/5) son opcionales; si faltan se usan
+`interval` (segundos, 2/5/10/30), `timeout` (1/2/3/5) y `alertMs` (umbral de latencia propio, 0 = global) son opcionales; si faltan se usan
 `pingInterval` y 2 s. `host` admite lo que acepta el formulario (host, IP, URL,
 `Etiqueta - URL`); las entradas antiguas con URL se normalizan al cargar sin reescribirlas.
