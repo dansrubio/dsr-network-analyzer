@@ -119,7 +119,31 @@ Rectangle {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: Tr.tr("Copy IP") + " " + root.device.ip
+                        Accessible.onPressAction: root.copyRequested(root.device.ip)
+                        Keys.onReturnPressed: root.copyRequested(root.device.ip)
+                        Keys.onSpacePressed: root.copyRequested(root.device.ip)
                         onClicked: root.copyRequested(root.device.ip)
+                    }
+                }
+                StyledText {
+                    visible: !!root.device.ip6 && root.device.ip6.length > 0
+                    text: visible ? "· " + root.device.ip6[0] : ""
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.primary
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: Tr.tr("Copy IP") + " " + root.device.ip6[0]
+                        Accessible.onPressAction: root.copyRequested(root.device.ip6[0])
+                        Keys.onReturnPressed: root.copyRequested(root.device.ip6[0])
+                        Keys.onSpacePressed: root.copyRequested(root.device.ip6[0])
+                        onClicked: root.copyRequested(root.device.ip6[0])
                     }
                 }
                 StyledText {

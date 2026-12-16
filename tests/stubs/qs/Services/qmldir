@@ -1,0 +1,5 @@
+module qs.Services
+singleton DMSNetworkService 1.0 DMSNetworkService.qml
+singleton ToastService 1.0 ToastService.qml
+singleton DMSService 1.0 DMSService.qml
+singleton SessionData 1.0 SessionData.qml

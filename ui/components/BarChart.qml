@@ -55,6 +55,13 @@ Column {
                 }
                 MouseArea {
                     anchors.fill: parent
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: parent.modelData.label + ": ↓ " + Helpers.formatBytes(parent.modelData.rx)
+                        + ", ↑ " + Helpers.formatBytes(parent.modelData.tx)
+                    Accessible.onPressAction: root.selected = parent.index
+                    Keys.onReturnPressed: root.selected = parent.index
+                    Keys.onSpacePressed: root.selected = parent.index
                     onClicked: root.selected = parent.index
                 }
             }

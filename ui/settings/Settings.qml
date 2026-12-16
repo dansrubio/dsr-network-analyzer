@@ -2,7 +2,7 @@
  * File: Settings.qml
  *
  * Description:
- * Configuration interface for the plugin: language, modules, bar, ping,
+ * Configuration interface for the plugin: language, dashboard, bar, ping,
  * alerts, location and devices.
  *
  * Responsibilities:
@@ -10,16 +10,18 @@
  * - Persist settings via PluginSettings.
  *
  * Dependencies:
- * - utils/Helpers.js (default values)
+ * - utils/Helpers.js (default values), utils/LayoutModel.js
  * - utils/Tr.qml
  */
 
 import QtQuick
 import qs.Common
 import qs.Widgets
+import qs.DCommon.Widgets
 import qs.Modules.Plugins
 
 import "../../utils/Helpers.js" as Helpers
+import "../../utils/LayoutModel.js" as LayoutModel
 import "../../utils"
 
 PluginSettings {
@@ -40,112 +42,25 @@ PluginSettings {
     }
 
     StyledText {
-        text: Tr.tr("Modules")
+        text: Tr.tr("Dashboard")
         font.pixelSize: Theme.fontSizeLarge
         font.weight: Font.Bold
         color: Theme.primary
     }
 
-    ToggleSetting {
-        settingKey: "showSpeed"
-        label: Tr.tr("Network Speed")
-        defaultValue: Helpers.DEFAULTS.showSpeed
+    StyledText {
+        width: parent.width
+        text: Tr.tr("Add, move, resize and hide modules from the popout with “Edit layout”.")
+        font.pixelSize: Theme.fontSizeSmall
+        color: Theme.surfaceVariantText
+        wrapMode: Text.WordWrap
     }
 
-    ToggleSetting {
-        settingKey: "showHistory"
-        label: Tr.tr("History")
-        defaultValue: Helpers.DEFAULTS.showHistory
-    }
-
-    ToggleSetting {
-        settingKey: "showPing"
-        label: Tr.tr("Ping")
-        defaultValue: Helpers.DEFAULTS.showPing
-    }
-
-    ToggleSetting {
-        settingKey: "showConnection"
-        label: Tr.tr("Connection")
-        defaultValue: Helpers.DEFAULTS.showConnection
-    }
-
-    ToggleSetting {
-        settingKey: "showLocation"
-        label: Tr.tr("Location")
-        defaultValue: Helpers.DEFAULTS.showLocation
-    }
-
-    ToggleSetting {
-        settingKey: "showDevices"
-        label: Tr.tr("Connected Devices")
-        defaultValue: Helpers.DEFAULTS.showDevices
-    }
-
-    ToggleSetting {
-        settingKey: "showInternet"
-        label: Tr.tr("Internet status")
-        defaultValue: Helpers.DEFAULTS.showInternet
-    }
-
-    ToggleSetting {
-        settingKey: "showUsage"
-        label: Tr.tr("Data usage")
-        defaultValue: Helpers.DEFAULTS.showUsage
-    }
-
-    ToggleSetting {
-        settingKey: "showSpeedTest"
-        label: Tr.tr("Speed test")
-        defaultValue: Helpers.DEFAULTS.showSpeedTest
-    }
-
-    ToggleSetting {
-        settingKey: "showWifi"
-        label: Tr.tr("Wi-Fi")
-        defaultValue: Helpers.DEFAULTS.showWifi
-    }
-
-    ToggleSetting {
-        settingKey: "showConsumption"
-        label: Tr.tr("Consumption history")
-        defaultValue: Helpers.DEFAULTS.showConsumption
-    }
-
-    ToggleSetting {
-        settingKey: "showOutages"
-        label: Tr.tr("Outage log")
-        defaultValue: Helpers.DEFAULTS.showOutages
-    }
-
-    ToggleSetting {
-        settingKey: "showProcesses"
-        label: Tr.tr("Top processes")
-        defaultValue: Helpers.DEFAULTS.showProcesses
-    }
-
-    ToggleSetting {
-        settingKey: "showHotspot"
-        label: Tr.tr("Hotspot")
-        defaultValue: Helpers.DEFAULTS.showHotspot
-    }
-
-    OrderSetting {
-        page: root
-        settingKey: "summaryOrder"
-        label: Tr.tr("Order in Summary tab")
-    }
-
-    OrderSetting {
-        page: root
-        settingKey: "networkOrder"
-        label: Tr.tr("Order in Network tab")
-    }
-
-    OrderSetting {
-        page: root
-        settingKey: "activityOrder"
-        label: Tr.tr("Order in Activity tab")
+    DButton {
+        variant: "tonal"
+        iconName: "restart_alt"
+        text: Tr.tr("Restore the default layout")
+        onClicked: root.saveValue("layout", LayoutModel.migrate(Helpers.DEFAULTS))
     }
 
     SliderSetting {
@@ -174,6 +89,19 @@ PluginSettings {
             { label: "25 MB", value: "25" }
         ]
         defaultValue: Helpers.DEFAULTS.testSize
+    }
+
+    SelectionSetting {
+        settingKey: "testEveryHours"
+        label: Tr.tr("Scheduled speed test")
+        description: Tr.tr("Each test uses data from your plan")
+        options: [
+            { label: Tr.tr("Off"), value: "0" },
+            { label: Tr.tr("Every hour"), value: "1" },
+            { label: Tr.tr("Every 6 hours"), value: "6" },
+            { label: Tr.tr("Daily"), value: "24" }
+        ]
+        defaultValue: Helpers.DEFAULTS.testEveryHours
     }
 
     StyledText {
@@ -227,7 +155,7 @@ PluginSettings {
         settingKey: "pingInterval"
         label: Tr.tr("Ping every (seconds)")
         defaultValue: Helpers.DEFAULTS.pingInterval
-        minimum: 5
+        minimum: 2
         maximum: 60
         unit: "s"
     }
@@ -235,7 +163,7 @@ PluginSettings {
     ListSettingWithInput {
         settingKey: "pingServers"
         label: Tr.tr("Ping servers")
-        description: Tr.tr("Add or remove servers. Host can be an IP or a domain.")
+        description: Tr.tr("Host accepts an IP, a domain or a URL. Interval and timeout are set in the Ping module.")
         defaultValue: Helpers.DEFAULTS.pingServers
         fields: [
             { id: "name", label: Tr.tr("Name"), placeholder: "Google", width: 140 },
@@ -354,6 +282,21 @@ PluginSettings {
     }
 
     ToggleSetting {
+        settingKey: "alertIpChange"
+        label: Tr.tr("Alert when the public IP changes")
+        defaultValue: Helpers.DEFAULTS.alertIpChange
+    }
+
+    SliderSetting {
+        settingKey: "alertProcessMB"
+        label: Tr.tr("Alert when a program uses more than (0 = off)")
+        defaultValue: Helpers.DEFAULTS.alertProcessMB
+        minimum: 0
+        maximum: 100
+        unit: "MB/s"
+    }
+
+    ToggleSetting {
         settingKey: "alertNewDevices"
         label: Tr.tr("Alert on new devices")
         defaultValue: Helpers.DEFAULTS.alertNewDevices
@@ -366,6 +309,13 @@ PluginSettings {
         minimum: 15
         maximum: 300
         unit: "s"
+    }
+
+    ToggleSetting {
+        settingKey: "adaptiveScan"
+        label: Tr.tr("Scan less often when nothing changes")
+        description: Tr.tr("Waits up to 4 times longer between scans while the devices stay the same")
+        defaultValue: Helpers.DEFAULTS.adaptiveScan
     }
 
     StringSetting {

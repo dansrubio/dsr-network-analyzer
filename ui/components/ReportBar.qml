@@ -49,8 +49,8 @@ Row {
                 speedTestDown: p.speedTestService.download >= 0 ? Helpers.formatSpeed(p.speedTestService.download) : "",
                 speedTestUp: p.speedTestService.upload >= 0 ? Helpers.formatSpeed(p.speedTestService.upload) : ""
             },
-            ping: p.config.pingServers.map(server => {
-                const result = p.pingService.results[(server.host || "").trim()];
+            ping: p.pingService.targets.map(server => {
+                const result = p.pingService.results[server.host];
                 return { name: server.name, host: server.host, ms: result && result.last >= 0 ? result.last : "" };
             }),
             devices: p.deviceService.devices.map(d => ({
