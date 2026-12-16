@@ -93,6 +93,8 @@ tests/run.sh                 # qmltestrunner with shell stand-ins (tests/stubs)
 python3 tests/live_ping.py   # real ping through PingService (needs PySide6 and network)
 ```
 
+The automated tests do not cover a real DMS shell: follow [docs/MANUAL_CHECKLIST.md](docs/MANUAL_CHECKLIST.md) (Spanish) before a release.
+
 ## Limits
 
 - Consumption is this computer only; the outage log only covers times the shell was running.
