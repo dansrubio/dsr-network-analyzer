@@ -67,6 +67,11 @@ Pestaña Alertas. Muestra cuántas conexiones hay por protocolo (el puerto 443 e
 QUIC) y los puertos en escucha de tus programas; los abiertos a toda la red salen en naranja.
 Cuenta sockets, no bytes: Linux no da contadores UDP por programa sin root.
 
+## Teclado y lectores de pantalla
+Todo lo que se hace arrastrando tiene su equivalente en el menú ⋮ de cada módulo (subir, bajar,
+1 o 2 columnas, alto, ocultar). Las IP de Dispositivos y las barras de Consumo se activan con
+Intro o Espacio. Los botones y campos de texto usan los nombres de los widgets de Dux.
+
 ## Roadmap
 Estas peticiones **no están hechas** todavía y quedan como incrementos:
 captura PCAP; mapa de red;

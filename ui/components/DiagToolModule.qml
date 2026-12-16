@@ -81,6 +81,8 @@ ModuleCard {
         width: parent.width
         visible: root.error !== ""
         text: root.errorText(root.error)
+        Accessible.role: Accessible.AlertMessage
+        Accessible.name: text
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.error
     }
@@ -104,6 +106,8 @@ ModuleCard {
         visible: root.result !== null && root.result.state === "error"
         text: root.result && root.result.text ? root.result.text : Tr.tr("No result")
         font.pixelSize: Theme.fontSizeSmall
+        Accessible.role: Accessible.AlertMessage
+        Accessible.name: text
         color: Theme.error
         maximumLineCount: 6
     }

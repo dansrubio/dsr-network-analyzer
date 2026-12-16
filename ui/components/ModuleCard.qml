@@ -82,6 +82,8 @@ Rectangle {
                 anchors.fill: parent
                 enabled: root.editMode
                 visible: root.editMode
+                // Solo ratón: con teclado se usa el menú (subir, bajar, columnas, alto)
+                Accessible.ignored: true
                 preventStealing: true
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 onPressed: mouse => root.dragStarted(mapToItem(null, mouse.x, mouse.y))
@@ -211,6 +213,7 @@ Rectangle {
         MouseArea {
             anchors.fill: parent
             anchors.margins: -Theme.spacingXS
+            Accessible.ignored: true   // el teclado cambia el tamaño desde el menú
             preventStealing: true
             cursorShape: Qt.SizeFDiagCursor
             onPressed: mouse => root.resizeStarted(mapToItem(null, mouse.x, mouse.y))

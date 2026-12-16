@@ -77,6 +77,8 @@ Column {
         width: parent.width
         visible: root.error !== ""
         text: root.errorText(root.error)
+        Accessible.role: Accessible.AlertMessage
+        Accessible.name: text
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.error
         wrapMode: Text.WordWrap
