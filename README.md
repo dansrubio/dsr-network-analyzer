@@ -17,7 +17,10 @@ A bar widget for Dux Modular Shell (DMS) that displays **real-time download and 
 
 ## Features
 
-- Popout tabs: Summary, Ping, Network, Devices and Activity, with sortable modules.
+- Modular dashboard: tabs (Summary, Network, Diagnostics, Devices, Usage, Alerts) made of
+  cards you can drag, resize, hide and add back from a searchable catalog. The layout is
+  saved. See [USAGE.md](USAGE.md) and [CONFIG_SCHEMA.md](CONFIG_SCHEMA.md).
+- Ping to your own targets (host, IP, IPv4/IPv6 or a full URL), with jitter, loss and a chart.
 - Internet status (router, connection or DNS) and an outage log with CSV export.
 - Daily and monthly consumption chart, monthly data limit, on-demand speed test.
 - Alerts (each can be turned off): Internet down, VPN or interface disconnected,
@@ -29,6 +32,15 @@ A bar widget for Dux Modular Shell (DMS) that displays **real-time download and 
 - Top programs by bandwidth.
 - "Copy report" as Markdown or JSON (public IP left out unless enabled).
 - Language selectable in the settings (shell language, Spanish or English).
+
+## Screenshots
+
+Rendered by the test suite with stand-in widgets (`DSR_SHOTS=1 tests/run.sh`), so colors and
+fonts differ from the real shell. Replace them with real captures before release.
+
+| Summary | Diagnostics | Edit layout | Catalog |
+|---|---|---|---|
+| ![](docs/screenshots/summary.png) | ![](docs/screenshots/diagnostics.png) | ![](docs/screenshots/edit.png) | ![](docs/screenshots/catalog.png) |
 
 ## Supported surfaces
 
@@ -65,6 +77,23 @@ sudo setcap cap_net_raw+ep "$(PATH="$PATH:/usr/sbin" command -v arp-scan)"
 ```
 
 This lets every local user run `arp-scan`.
+
+## Troubleshooting
+
+- **A ping target shows "Name not found"**: the host does not resolve; check the spelling and DNS.
+- **"ping failed"**: `ping` is missing or refused (needs iputils or BusyBox). Run the command
+  that the shell log prints under `PingService:`.
+- **Device list is partial**: see *Device discovery permissions* above.
+- **A tab is missing**: tabs without modules are hidden; use *Edit layout* and *Add module*.
+
+## Tests
+
+```bash
+tests/run.sh                 # qmltestrunner with shell stand-ins (tests/stubs)
+python3 tests/live_ping.py   # real ping through PingService (needs PySide6 and network)
+```
+
+The automated tests do not cover a real DMS shell: follow [docs/MANUAL_CHECKLIST.md](docs/MANUAL_CHECKLIST.md) (Spanish) before a release.
 
 ## Limits
 

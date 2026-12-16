@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  qml:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qt6-declarative-dev-tools qml6-module-qttest qml6-module-qtquick \
+            qml6-module-qtquick-window qml6-module-qtqml qml6-module-qtqml-workerscript qml6-module-qtquick-shapes iputils-ping
+      - name: qmllint on new code (fails on errors only)
+        run: |
+          /usr/lib/qt6/bin/qmllint --unqualified disable -I tests/stubs -I /usr/lib/x86_64-linux-gnu/qt6/qml \
+            ui/grid/*.qml modules/services/PingService.qml 2>&1 | tee lint.txt
+          ! grep -q '^Error' lint.txt
+      - name: qmlformat (informative only, older files are not formatted yet)
+        continue-on-error: true
+        run: |
+          for f in $(git ls-files '*.qml' ':!tests/stubs'); do
+            /usr/lib/qt6/bin/qmlformat "$f" | diff -q "$f" - >/dev/null || { echo "unformatted: $f"; fail=1; }
+          done
+          exit ${fail:-0}
+      - name: Tests
+        run: tests/run.sh

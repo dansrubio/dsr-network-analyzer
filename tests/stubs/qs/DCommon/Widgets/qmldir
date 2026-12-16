@@ -1,0 +1,10 @@
+module qs.DCommon.Widgets
+DIcon 1.0 DIcon.qml
+DSVGIcon 1.0 DSVGIcon.qml
+DButton 1.0 DButton.qml
+DActionButton 1.0 DActionButton.qml
+DTextField 1.0 DTextField.qml
+DSparkline 1.0 DSparkline.qml
+DTabBar 1.0 DTabBar.qml
+DFlickable 1.0 DFlickable.qml
+StateLayer 1.0 StateLayer.qml

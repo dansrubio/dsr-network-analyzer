@@ -9,7 +9,9 @@
  * - Scan the local network using `arp-scan --localnet`.
  * - Without permissions, fall back to the neighbor table and say why.
  * - Detect devices never seen before.
- * - Resolve host names with `getent hosts`.
+ * - Back off the scan interval (up to 4x) while nothing changes, if adaptive.
+ * - Resolve host names with `getent hosts`, cached with a TTL.
+ * - Attach IPv6 addresses from `ip -6 neigh` to each device by MAC.
  * - Ping or trace a single device on demand, and wake it (Wake-on-LAN).
  * - Keep the labels and last IP of each device.
  *
@@ -46,6 +48,13 @@ QtObject {
     property var wakeResults: ({})   // MAC → true enviado, false falló
     property string broadcast: ""
     property int interval: 30000
+    property bool adaptive: true
+    property int unchanged: 0        // escaneos seguidos sin cambios
+    readonly property real backoff: adaptive ? Math.min(4, 1 + Math.floor(unchanged / 3)) : 1
+    property int dnsTtlMs: 600000
+    property var _dnsCache: ({})     // ip → { name, at }
+    property var runner: (id, command, callback, debounce, timeout) => Proc.runCommand(id, command, callback, debounce, timeout)
+    property var now: () => Date.now()
 
     signal newDevices(var devices)
 
@@ -85,17 +94,38 @@ QtObject {
             _publish(found);
             return;
         }
-        Proc.runCommand(null, ["getent", "hosts"].concat(found.map(d => d.ip)), stdout => {
+        const t = now();
+        const missing = found.map(d => d.ip).filter(ip => !_dnsCache[ip] || t - _dnsCache[ip].at > dnsTtlMs);
+        if (missing.length === 0) {
+            _withNames(found);
+            return;
+        }
+        runner(null, ["getent", "hosts"].concat(missing), stdout => {
             // getent devuelve error si falta algún nombre: se usa lo que haya
             const names = Helpers.parseHosts(stdout);
-            root._publish(found.map(d => Object.assign({}, d, { host: names[d.ip] || "" })));
+            const cache = Object.assign({}, root._dnsCache);
+            missing.forEach(ip => { cache[ip] = { name: names[ip] || "", at: t }; });
+            root._dnsCache = cache;
+            root._withNames(found);
         });
+    }
+
+    function _withNames(found) {
+        const named = found.map(d => Object.assign({}, d, { host: (_dnsCache[d.ip] || {}).name || "" }));
+        const command = ["ip", "-j", "-6", "neigh", "show"];
+        if (interfaceName)
+            command.push("dev", interfaceName);
+        runner(null, command, stdout => root._publish(Helpers.attachIPv6(named, Helpers.parseNeighbors6(stdout))));
     }
 
     function _publish(list) {
         // Solo reasigna si cambió, para no redibujar la lista abierta
-        if (JSON.stringify(list) !== JSON.stringify(devices))
+        if (JSON.stringify(list) !== JSON.stringify(devices)) {
             devices = list;
+            unchanged = 0;
+        } else {
+            unchanged++;
+        }
         _trackNew(list);
         _rememberIPs(list);
         _finish();
@@ -166,6 +196,7 @@ QtObject {
     function _finish() {
         scanning = false;
         if (_rescan) {
+            unchanged = 0;
             _rescan = false;
             devices = [];
             scanDevices();
@@ -217,7 +248,7 @@ QtObject {
     onActiveChanged: scanDevices()
 
     property var timer: Timer {
-        interval: root.interval
+        interval: root.interval * root.backoff
         running: root.active
         repeat: true
         onTriggered: root.scanDevices()

@@ -16,11 +16,13 @@ import qs.DCommon.Widgets
 
 import "../../utils"
 import "../../utils/Helpers.js" as Helpers
+import "../../utils/DataExport.js" as DataExport
 
 ModuleCard {
     id: root
 
     property var usage: ({})
+    property var handler: null
     property bool byMonth: false
 
     readonly property var values: byMonth
@@ -45,6 +47,13 @@ ModuleCard {
             text: Tr.tr("Months")
             onClicked: { root.byMonth = true; chart.selected = -1; }
         }
+    }
+
+    DButton {
+        variant: "tonal"
+        iconName: "content_copy"
+        text: Tr.tr("Copy CSV")
+        onClicked: root.handler.copy(DataExport.usageCsv(root.usage), Tr.tr("Consumption copied"))
     }
 
     BarChart {
